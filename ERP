@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>EduManage EMS</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f5fb;--surface:#ffffff;--surface2:#f0f1f9;--border:#e2e4f0;
+  --primary:#a05aff;--accent:#1bcfb4;--accent2:#4bcbeb;
+  --pink:#fe9496;--violet:#9e58ff;
+  --green:#1bcfb4;--red:#e53e3e;--gold:#d69e2e;--orange:#f97316;
+  --text:#1a1a3e;--muted:#6b7280;
+  --font:'Sora',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);overflow-x:hidden}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#f0f1f9}
+::-webkit-scrollbar-thumb{background:#c4c8e0;border-radius:3px}
+
+/* ── APP SHELL ── */
+.app{display:flex;height:100vh}
+.sidebar{width:240px;min-width:240px;background:#fff;border-right:1px solid #e2e4f0;display:flex;flex-direction:column;padding:18px 0;transition:width .25s;overflow:hidden}
+.sidebar.collapsed{width:60px;min-width:60px}
+.sb-logo{padding:0 18px 20px;border-bottom:1px solid #e2e4f0;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.sb-logo-icon{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#a05aff,#1bcfb4);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0}
+.sb-logo-text{font-size:14px;font-weight:800;white-space:nowrap}
+.sb-logo-text span{color:var(--primary)}
+.sb-nav{padding:0 8px;flex:1;overflow-y:auto}
+.sb-label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:6px 10px 4px;white-space:nowrap;overflow:hidden}
+.sb-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:#6b7280;white-space:nowrap;overflow:hidden;margin-bottom:2px;transition:all .12s;border-left:2px solid transparent;user-select:none}
+.sb-item:hover{background:#f5f0ff;color:#a05aff}
+.sb-item.active{background:rgba(160,90,255,.10);color:#a05aff;border-left-color:#a05aff}
+.sb-item svg{flex-shrink:0}
+.sb-footer{padding:14px 8px 0;border-top:1px solid #e2e4f0}
+.sb-user{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;overflow:hidden;cursor:default}
+.avatar{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,#a05aff,#1bcfb4);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.sb-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1a1a3e}
+.sb-role{font-size:10px;color:#6b7280;text-transform:capitalize}
+.sb-signout{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;cursor:pointer;color:#e53e3e;font-size:13px;font-weight:500;margin-top:3px;transition:background .12s;white-space:nowrap}
+.sb-signout:hover{background:#fff5f5}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{background:#fff;border-bottom:1px solid #e2e4f0;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.topbar-l{display:flex;align-items:center;gap:12px}
+.page-title{font-size:17px;font-weight:800;color:#1a1a3e}
+.page-sub{font-size:11px;color:#6b7280;margin-top:1px}
+.topbar-r{display:flex;align-items:center;gap:8px}
+.icon-btn{width:34px;height:34px;border-radius:8px;background:#f0f1f9;border:1px solid #e2e4f0;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);transition:all .12s}
+.icon-btn:hover{color:#1a1a3e;border-color:#a05aff}
+.role-badge{padding:3px 9px;border-radius:5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.rb-admin{background:rgba(160,90,255,.18);color:#c490ff;border:1px solid rgba(160,90,255,.35)}
+.rb-faculty{background:rgba(27,207,180,.15);color:#1bcfb4;border:1px solid rgba(27,207,180,.3)}
+.rb-student{background:rgba(75,203,235,.15);color:#4bcbeb;border:1px solid rgba(75,203,235,.3)}
+.rb-parent{background:rgba(254,148,150,.15);color:#fe9496;border:1px solid rgba(254,148,150,.3)}
+
+.content{flex:1;overflow-y:auto;padding:22px}
+.page{display:none}.page.active{display:block;animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* ── CARDS ── */
+.card{background:#fff;border:1px solid #e2e4f0;border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 1px 4px rgba(160,90,255,.06)}
+.card-title{font-size:14px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:7px;color:#1a1a3e}
+.stat-grid{display:grid;gap:14px;margin-bottom:18px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.g4{grid-template-columns:repeat(4,1fr)}
+.stat-card{background:#fff;border:1px solid #e2e4f0;border-radius:13px;padding:18px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s;box-shadow:0 2px 8px rgba(160,90,255,.07)}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.stat-card:hover{transform:translateY(-2px);border-color:#a05aff;box-shadow:0 4px 16px rgba(160,90,255,.15)}
+.sc-blue::before{background:linear-gradient(90deg,#a05aff,#4bcbeb)}
+.sc-purple::before{background:linear-gradient(90deg,#1bcfb4,#4bcbeb)}
+.sc-green::before{background:linear-gradient(90deg,#1bcfb4,#a05aff)}
+.sc-gold::before{background:linear-gradient(90deg,#fe9496,#9e58ff)}
+.sc-val{font-size:28px;font-weight:800;font-family:var(--mono);margin-top:8px;color:#1a1a3e}
+.sc-label{font-size:12px;color:#6b7280;margin-top:4px}
+.sc-icon{font-size:20px;opacity:.7;margin-bottom:4px}
+
+/* ── TABLE ── */
+.table-wrap{background:#fff;border:1px solid #e2e4f0;border-radius:14px;overflow:hidden;margin-bottom:14px}
+.table-header{padding:14px 18px;border-bottom:1px solid #e2e4f0;background:#fafbff;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.table-title{font-size:14px;font-weight:700}
+table{width:100%;border-collapse:collapse}
+thead th{padding:10px 16px;text-align:left;font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #e2e4f0;white-space:nowrap;background:#f8f9fe}
+tbody tr{border-bottom:1px solid #f0f1f9;transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:#f5f0ff}
+tbody td{padding:10px 16px;font-size:13px}
+.mono{font-family:var(--mono);font-size:12px}
+.fw6{font-weight:600}
+.muted{color:var(--muted)}
+
+/* ── BADGES ── */
+.badge{padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700}
+.b-green{background:rgba(27,207,180,.15);color:#1bcfb4}
+.b-red{background:rgba(254,148,150,.18);color:#fe9496}
+.b-gold{background:#fefce8;color:#a16207}
+.b-blue{background:rgba(160,90,255,.15);color:#a05aff}
+.b-purple{background:rgba(75,203,235,.15);color:#4bcbeb}
+.b-muted{background:#f3f4f6;color:#6b7280;border:1px solid #e5e7eb}
+
+/* ── BUTTONS ── */
+.btn{padding:8px 14px;border-radius:8px;border:none;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .12s}
+.btn-primary{background:linear-gradient(135deg,#a05aff,#9e58ff);color:#fff}
+.btn-primary:hover{opacity:.88}
+.btn-ghost{background:#f5f0ff;color:#1a1a3e;border:1px solid #e2d4ff}
+.btn-ghost:hover{border-color:#a05aff;color:#a05aff;background:#ede0ff}
+.btn-danger{background:#fff5f5;color:#e53e3e;border:1px solid #fecaca}
+.btn-sm{padding:5px 9px;font-size:11px;border-radius:7px}
+
+/* ── SEARCH BOX ── */
+.search-box{display:flex;align-items:center;gap:7px;background:#fafbff;border:1px solid #d0d5e8;border-radius:8px;padding:7px 11px}
+.search-box input{border:none;background:transparent;color:#1a1a3e;font-family:var(--font);font-size:13px;outline:none;width:140px}
+
+/* ── PROGRESS BAR ── */
+.prog-bar{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:5px}
+.prog-fill{height:100%;border-radius:3px;transition:width .5s;background:linear-gradient(90deg,#a05aff,#1bcfb4)}
+
+/* ── CGPA BAR ── */
+.cgpa-bar{width:70px;height:5px;background:var(--border);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px}
+.cgpa-fill{height:100%;background:linear-gradient(90deg,#a05aff,#1bcfb4)}
+
+/* ── MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(80,20,120,.35);display:flex;align-items:center;justify-content:center;z-index:999;padding:16px}
+.modal{background:#fff;border:1px solid #e2e4f0;border-radius:16px;width:100%;max-width:520px;max-height:90vh;overflow:auto;box-shadow:0 8px 40px rgba(160,90,255,.15)}
+.modal-head{padding:16px 20px;border-bottom:1px solid #e2e4f0;display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:15px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px;line-height:1}
+.modal-body{padding:20px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:9px 11px;border-radius:8px;border:1px solid #d0d5e8;background:#fafbff;color:#1a1a3e;font-family:var(--font);font-size:13px;outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#a05aff;box-shadow:0 0 0 3px rgba(160,90,255,.12)}
+.field textarea{resize:vertical}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:22px;right:22px;padding:11px 18px;border-radius:10px;color:#fff;font-size:13px;font-weight:700;z-index:9999;animation:fadeIn .3s ease}
+.toast-ok{background:#1bcfb4}
+.toast-err{background:var(--red)}
+
+/* ── LOGIN ── */
+.login-screen{width:100vw;height:100vh;display:flex;background:#f4f5fb;background-image:radial-gradient(ellipse at 20% 30%,rgba(160,90,255,.1) 0%,transparent 60%),radial-gradient(ellipse at 80% 70%,rgba(27,207,180,.08) 0%,transparent 60%)}
+.login-left{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:50px 40px}
+.login-card{background:#fff;border:1px solid #e2e4f0;border-radius:18px;width:420px;max-width:95vw;padding:36px;box-shadow:0 8px 40px rgba(160,90,255,.12)}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:28px;justify-content:center}
+.login-logo-icon{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#a05aff,#1bcfb4);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.login-heading{font-size:24px;font-weight:800;margin-bottom:5px;color:#1a1a3e}
+.login-sub{font-size:13px;color:#6b7280;margin-bottom:26px}
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:20px}
+.role-btn{padding:13px 10px;border-radius:10px;background:#f5f0ff;border:2px solid #e2d4ff;cursor:pointer;text-align:center;transition:all .12s;font-family:var(--font)}
+.role-btn:hover,.role-btn.active{border-color:#a05aff;background:rgba(160,90,255,.12)}
+.role-emoji{font-size:22px;display:block}
+.role-name{font-size:13px;font-weight:700;display:block;margin-top:5px;color:#1a1a3e}
+.role-desc{font-size:11px;color:var(--muted);display:block}
+.login-btn{width:100%;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,#a05aff,#1bcfb4);color:#fff;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;transition:opacity .15s;margin-top:4px}
+.login-btn:hover{opacity:.9}
+
+/* ── MINI CHART ── */
+.mini-chart{display:flex;align-items:flex-end;gap:5px;height:56px}
+.bar{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(to top,#a05aff,#1bcfb4);min-width:7px;opacity:.7;transition:opacity .15s}
+.bar:hover{opacity:1}
+.chart-labels{display:flex;justify-content:space-between;font-size:10px;color:#6b7280;margin-top:5px}
+
+/* ── NOTICE DOT ── */
+.notice-item{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #f0f1f9}
+.notice-item:last-child{border-bottom:none}
+.ndot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.ndot.high{background:var(--red)}.ndot.medium{background:var(--gold)}.ndot.low{background:var(--muted)}
+
+/* ── TIMETABLE ── */
+.tt-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.tt-scroll::-webkit-scrollbar{display:none}
+.tt-slot{min-width:108px;border:1px solid #e2e4f0;border-radius:9px;padding:10px;flex-shrink:0;background:#fff}
+.tt-slot.break{min-width:50px;background:#fff8ec;border:1px solid #fde68a;display:flex;align-items:center;justify-content:center;font-size:18px}
+.tt-time{font-size:10px;color:var(--muted);margin-bottom:4px}
+.tt-code{font-size:12px;font-weight:700;color:#a05aff}
+.tt-prof{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── INSIGHT ── */
+.insight{border-radius:0 10px 10px 0;padding:10px 14px;margin-bottom:9px}
+.insight.good{border-left:3px solid #1bcfb4;background:#f0fdfb}
+.insight.warn{border-left:3px solid #f5c842;background:#fefce8}
+.insight-head{font-size:13px;font-weight:700;margin-bottom:7px}
+.insight.good .insight-head{color:#0d9488}
+.insight.warn .insight-head{color:#a16207}
+.insight-row{font-size:12px;color:#4b5563;margin-bottom:4px;padding-left:14px;position:relative}
+.insight.good .insight-row::before{content:'✓';position:absolute;left:0;color:#1bcfb4}
+.insight.warn .insight-row::before{content:'★';position:absolute;left:0;color:#d69e2e}
+
+/* ── DONUT ── */
+.donut-wrap{position:relative;flex-shrink:0}
+.donut-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono)}
+
+/* ── ROOM MAP ── */
+.room-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:9px}
+.room-card{background:#fafbff;border:1px solid #e2e4f0;border-radius:8px;padding:12px;transition:all .12s}
+.room-card:hover{border-color:var(--primary)!important}
+
+/* ── SETTINGS COLOR SWATCHES ── */
+.swatch{width:22px;height:22px;border-radius:5px;cursor:pointer;border:2px solid transparent;transition:transform .1s;flex-shrink:0}
+.swatch:hover{transform:scale(1.15)}
+.swatch.active{border-color:#1a1a3e}
+
+/* ── CHATBOT ── */
+.chat-wrap{display:flex;height:calc(100vh - 130px);gap:14px;min-height:0}
+.chat-left{width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:10px}
+.chat-area{flex:1;display:flex;flex-direction:column;background:#fff;border:1px solid #e2e4f0;border-radius:14px;overflow:hidden;min-width:0;box-shadow:0 2px 12px rgba(160,90,255,.08)}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.chat-msg{display:flex;gap:9px;animation:msgIn .25s ease}
+.chat-msg.user{flex-direction:row-reverse}
+.chat-av{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:1px solid rgba(255,255,255,.08);flex-shrink:0}
+.chat-av.bot{background:linear-gradient(135deg,#0d2a1a,#0a3d1f)}
+.chat-av.usr{background:linear-gradient(135deg,var(--primary),var(--accent))}
+.bubble{max-width:76%;padding:10px 13px;font-size:13px;line-height:1.6;border-radius:12px}
+.bubble.bot{background:#f5f0ff;border:1px solid #e2d4ff;border-radius:4px 12px 12px 12px}
+.bubble.usr{background:linear-gradient(135deg,rgba(160,90,255,.12),rgba(27,207,180,.08));border:1px solid rgba(160,90,255,.2);border-radius:12px 4px 12px 12px}
+.typing-dots{display:flex;gap:4px;padding:4px 2px}
+.typing-dot{width:7px;height:7px;border-radius:50%;background:var(--primary)}
+.subj-btn{display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:7px;border:none;background:transparent;color:#6b7280;cursor:pointer;font-size:12px;font-weight:600;text-align:left;width:100%;transition:all .12s;border-left:2px solid transparent;font-family:var(--font)}
+.subj-btn:hover{background:#f5f0ff;color:#a05aff}
+.subj-btn.active{border-left-color:#a05aff;background:rgba(160,90,255,.1);color:#a05aff}
+.chat-header{padding:10px 16px;border-bottom:1px solid #e2e4f0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.qp-row{padding:0 12px 7px;display:flex;gap:5px;overflow-x:auto;flex-shrink:0}
+.qp-row::-webkit-scrollbar{display:none}
+.qp-btn{padding:4px 10px;border-radius:20px;border:1px solid #e2e4f0;background:#f5f0ff;color:#6b7280;cursor:pointer;font-size:11px;white-space:nowrap;transition:all .12s;flex-shrink:0;font-family:var(--font)}
+.qp-btn:hover{border-color:#a05aff;color:#a05aff;background:#ede0ff}
+.chat-input-area{padding:8px 12px 12px;border-top:1px solid #e2e4f0;flex-shrink:0}
+.chat-input-box{display:flex;gap:7px;align-items:flex-end;background:#fafbff;border:1px solid #d0d5e8;border-radius:12px;padding:8px 10px;transition:border-color .15s}
+.chat-input-box:focus-within{border-color:#a05aff;box-shadow:0 0 0 3px rgba(160,90,255,.1)}
+.chat-input-box textarea{flex:1;border:none;background:transparent;color:#1a1a3e;font-family:var(--font);font-size:13px;outline:none;resize:none;line-height:1.5;max-height:100px;overflow-y:auto}
+.chat-input-box textarea::placeholder{color:#9ca3af}
+.send-btn{width:32px;height:32px;border-radius:8px;border:none;background:linear-gradient(135deg,#a05aff,#1bcfb4);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;transition:all .15s}
+.send-btn:disabled{background:var(--border);cursor:not-allowed}
+.toggle-track{width:36px;height:20px;border-radius:10px;background:#d0d5e8;cursor:pointer;position:relative;transition:background .2s;flex-shrink:0}
+.toggle-track.on{background:#a05aff}
+.toggle-thumb{width:14px;height:14px;border-radius:50%;background:#fff;position:absolute;top:3px;transition:left .2s}
+.toggle-track.on .toggle-thumb{left:19px}
+.toggle-track:not(.on) .toggle-thumb{left:3px}
+
+/* ── STUDENT DASHBOARD ── */
+.ecet-header{background:linear-gradient(135deg,#3a0d8f,#1bcfb4);border-radius:14px;padding:14px 18px;display:flex;align-items:center;gap:13px;margin-bottom:14px}
+.tabs-row{display:flex;gap:4px;overflow-x:auto;margin-bottom:14px}
+.tabs-row::-webkit-scrollbar{display:none}
+.tab-btn{padding:7px 14px;border-radius:8px;border:none;cursor:pointer;font-family:var(--font);font-size:12px;font-weight:700;white-space:nowrap;transition:all .15s;background:var(--surface);color:var(--muted)}
+.tab-btn.active{background:linear-gradient(135deg,#a05aff,#1bcfb4);color:#fff}
+.info-pill-row{display:flex;gap:18px;margin-top:12px;justify-content:center}
+.info-pill{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pill-icon{width:36px;height:36px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:16px}
+.pill-label{font-size:11px;color:var(--muted)}
+.sub-bar{display:flex;flex-direction:column;gap:8px}
+.sub-row-item{display:flex;flex-direction:column;gap:3px}
+.sub-code-row{display:flex;justify-content:space-between;font-size:12px}
+
+/* ── SETTINGS ── */
+.settings-section{background:#fff;border:1px solid #e2e4f0;border-radius:14px;padding:22px;margin-bottom:16px;box-shadow:0 1px 4px rgba(160,90,255,.06)}
+.settings-section h3{font-size:14px;font-weight:700;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.preset-btn{padding:7px 12px;border-radius:8px;border:1px solid #e2e4f0;background:#f5f0ff;color:#1a1a3e;cursor:pointer;font-family:var(--font);font-size:11px;font-weight:700;display:flex;align-items:center;gap:6px;transition:all .12s}
+.preset-btn:hover{border-color:var(--primary)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ LOGIN SCREEN ═══════════════════ -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-left" style="display:none">
+    <div style="text-align:center;max-width:320px">
+      <div style="font-size:48px;margin-bottom:16px">🎓</div>
+      <h1 style="font-size:28px;font-weight:800;margin-bottom:10px">EduManage EMS</h1>
+      <p style="color:var(--muted);font-size:14px">One platform for students, faculty, parents and administrators.</p>
+    </div>
+  </div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:20px">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="login-logo-icon">E</div>
+        <div>
+          <div style="font-size:20px;font-weight:800">EduManage</div>
+          <div style="font-size:12px;color:var(--muted)">Education Management System</div>
+        </div>
+      </div>
+      <div class="login-heading">Welcome back</div>
+      <div class="login-sub">Choose your role to sign in</div>
+      <div class="role-grid" id="roleGrid" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="role-btn active" data-role="admin" onclick="selectRole(this,'admin')">
+          <span class="role-emoji">🏛️</span>
+          <span class="role-name">Admin</span>
+          <span class="role-desc">Full access</span>
+        </div>
+        <div class="role-btn" data-role="faculty" onclick="selectRole(this,'faculty')">
+          <span class="role-emoji">👨‍🏫</span>
+          <span class="role-name">Faculty</span>
+          <span class="role-desc">Teaching & grades</span>
+        </div>
+        <div class="role-btn" data-role="student" onclick="selectRole(this,'student')">
+          <span class="role-emoji">🎓</span>
+          <span class="role-name">Student</span>
+          <span class="role-desc">My academics</span>
+        </div>
+
+      </div>
+      <button class="login-btn" id="loginBtn" onclick="doLogin()">Enter as Admin →</button>
+      <p style="text-align:center;font-size:11px;color:var(--muted);margin-top:16px">
+        Connect Supabase in Settings after login for real data
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════ MAIN APP ═══════════════════ -->
+<div id="mainApp" class="app" style="display:none">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logo-icon" id="sbLogoIcon">E</div>
+      <div class="st">
+        <div class="sb-logo-text">Edu<span>Manage</span></div>
+        <div style="font-size:10px;color:var(--muted)" id="sbCollegeName">EMS Platform</div>
+      </div>
+    </div>
+    <div class="sb-nav" id="sbNav"></div>
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="avatar" id="sbAvatar">RK</div>
+        <div class="st">
+          <div class="sb-name" id="sbName">Dr. Ramesh Kumar</div>
+          <div class="sb-role" id="sbRole">admin</div>
+        </div>
+      </div>
+      <div class="sb-signout" onclick="doLogout()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span class="st">Sign Out</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-l">
+        <div class="icon-btn" onclick="toggleSidebar()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </div>
+        <div>
+          <div class="page-title" id="topTitle">Dashboard</div>
+          <div class="page-sub" id="topSub">Administration</div>
+        </div>
+      </div>
+      <div class="topbar-r">
+        <div class="icon-btn" title="Notifications">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </div>
+        <span class="role-badge rb-admin" id="topBadge">admin</span>
+        <div class="avatar" id="topAvatar">RK</div>
+      </div>
+    </div>
+    <div class="content" id="contentArea"></div>
+  </main>
+</div>
+
+<!-- ═══════════════════ MODAL ═══════════════════ -->
+<div class="modal-bg" id="modalBg" style="display:none" onclick="closeModal(event)">
+  <div class="modal" id="modalBox">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Modal</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toastEl" style="display:none"></div>
+
+<script>
+// ════════════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════════════
+const USERS={
+  admin:  {role:'admin',   name:'Dr. Ramesh Kumar',   av:'RK', dept:'Administration'},
+  faculty:{role:'faculty', name:'Prof. Meena Sharma', av:'MS', dept:'Computer Science'},
+  student:{role:'student', name:'Arjun Patel',        av:'AP', dept:'B.Tech CSE – Sem 4'},
+
+};
+const STUDENTS=[
+  {id:'S001',name:'Arjun Patel',  dept:'CSE',sem:4,cgpa:8.7,fees:'Paid',   hostel:'A-204',status:'Active'},
+  {id:'S002',name:'Priya Nair',   dept:'ECE',sem:3,cgpa:9.1,fees:'Paid',   hostel:'B-112',status:'Active'},
+  {id:'S003',name:'Kiran Singh',  dept:'ME', sem:5,cgpa:7.4,fees:'Pending',hostel:'A-310',status:'Active'},
+  {id:'S004',name:'Divya Menon',  dept:'CSE',sem:2,cgpa:8.2,fees:'Paid',   hostel:'C-205',status:'Active'},
+  {id:'S005',name:'Rahul Verma',  dept:'CE', sem:6,cgpa:6.9,fees:'Overdue',hostel:'—',    status:'Day Scholar'},
+  {id:'S006',name:'Sneha Rao',    dept:'ECE',sem:1,cgpa:9.4,fees:'Paid',   hostel:'B-201',status:'Active'},
+];
+const FACULTY=[
+  {id:'F001',name:'Prof. Meena Sharma',dept:'CSE',courses:3,exp:'12 yrs',status:'Active'},
+  {id:'F002',name:'Dr. Anil Gupta',    dept:'ME', courses:2,exp:'8 yrs', status:'Active'},
+  {id:'F003',name:'Prof. Sunita Das',  dept:'ECE',courses:4,exp:'15 yrs',status:'Active'},
+  {id:'F004',name:'Dr. Vijay Kumar',   dept:'CE', courses:2,exp:'10 yrs',status:'On Leave'},
+];
+const COURSES=[
+  {id:'CS401',name:'Data Structures & Algorithms',dept:'CSE',credits:4,faculty:'Prof. Meena Sharma',enrolled:58,schedule:'Mon/Wed 9–10:30'},
+  {id:'CS402',name:'Database Management Systems', dept:'CSE',credits:3,faculty:'Dr. Anil Gupta',    enrolled:62,schedule:'Tue/Thu 11–12:30'},
+  {id:'EC301',name:'Digital Electronics',         dept:'ECE',credits:4,faculty:'Prof. Sunita Das',  enrolled:45,schedule:'Mon/Wed 2–3:30'},
+  {id:'ME501',name:'Thermodynamics',              dept:'ME', credits:3,faculty:'Dr. Anil Gupta',    enrolled:38,schedule:'Fri 10–1'},
+  {id:'CS403',name:'Operating Systems',           dept:'CSE',credits:4,faculty:'Prof. Meena Sharma',enrolled:54,schedule:'Tue/Thu 2–3:30'},
+];
+const HOSTEL=[
+  {room:'A-201',block:'A',type:'Double',occ:2,cap:2},
+  {room:'A-202',block:'A',type:'Single',occ:1,cap:1},
+  {room:'A-203',block:'A',type:'Double',occ:1,cap:2},
+  {room:'A-204',block:'A',type:'Double',occ:2,cap:2},
+  {room:'B-101',block:'B',type:'Triple',occ:2,cap:3},
+  {room:'B-112',block:'B',type:'Single',occ:1,cap:1},
+  {room:'B-201',block:'B',type:'Double',occ:2,cap:2},
+  {room:'C-205',block:'C',type:'Single',occ:1,cap:1},
+];
+const FEES=[
+  {id:'S001',name:'Arjun Patel', tut:85000,hos:42000,misc:5000,paid:132000,due:0,    status:'Paid',   dueDate:'—'},
+  {id:'S002',name:'Priya Nair',  tut:85000,hos:42000,misc:5000,paid:132000,due:0,    status:'Paid',   dueDate:'—'},
+  {id:'S003',name:'Kiran Singh', tut:85000,hos:42000,misc:5000,paid:80000, due:52000,status:'Pending',dueDate:'15 Mar'},
+  {id:'S004',name:'Divya Menon', tut:85000,hos:42000,misc:5000,paid:132000,due:0,    status:'Paid',   dueDate:'—'},
+  {id:'S005',name:'Rahul Verma', tut:85000,hos:0,    misc:5000,paid:50000, due:40000,status:'Overdue',dueDate:'01 Feb'},
+  {id:'S006',name:'Sneha Rao',   tut:85000,hos:42000,misc:5000,paid:132000,due:0,    status:'Paid',   dueDate:'—'},
+];
+const NOTICES=[
+  {id:1,title:'Mid-Semester Exams Schedule Released',   date:'10 Mar 2025',priority:'high',  for:'all'},
+  {id:2,title:'Hostel Fee Last Date Extended to 20 Mar',date:'08 Mar 2025',priority:'medium',for:'hostel'},
+  {id:3,title:'Faculty Development Program – 15 Mar',   date:'06 Mar 2025',priority:'low',   for:'faculty'},
+  {id:4,title:'Sports Day Registration Open',           date:'05 Mar 2025',priority:'low',   for:'student'},
+];
+const ATTENDANCE=[
+  {code:'ET3491',name:'Embedded Systems & IOT Design',present:51,total:65,pct:78.46},
+  {code:'CEC331',name:'4G/5G Communication Networks',  present:54,total:66,pct:81.82},
+  {code:'CEC352',name:'RF & Microwave Engineering',    present:50,total:65,pct:76.92},
+  {code:'OEE351',name:'Renewable Energy Systems',      present:39,total:65,pct:60.00},
+  {code:'NA002', name:'Tutor',                         present:25,total:40,pct:62.50},
+];
+const MARKS=[
+  {code:'ET3491',name:'Embedded Systems',CIA1:42,CIA2:38,CIA3:44,max:50},
+  {code:'CEC331',name:'4G/5G Networks',  CIA1:45,CIA2:43,CIA3:46,max:50},
+  {code:'CEC352',name:'RF Engineering',  CIA1:38,CIA2:36,CIA3:40,max:50},
+  {code:'OEE351',name:'Renewable Energy',CIA1:30,CIA2:28,CIA3:32,max:50},
+];
+const TIMETABLE=[
+  {time:'09:00–09:50',code:'CEC352',prof:'Dr. Kaleeswarin',type:'lecture'},
+  {time:'09:50–10:40',code:'CEC352',prof:'Dr. Kaleeswarin',type:'lecture'},
+  {time:'10:40–11:00',code:'Break', prof:'',                type:'break'},
+  {time:'11:00–11:45',code:'ET3491',prof:'Dr. Sunita',      type:'lecture'},
+  {time:'11:45–12:30',code:'OEE351',prof:'Dr. Kumar',       type:'lecture'},
+  {time:'02:00–02:50',code:'NA002', prof:'Prof. Advisor',   type:'lecture'},
+];
+const EXAMS=[
+  {course:'Data Structures & Algorithms',code:'CS401',type:'CIA',date:'2025-03-22',time:'09:00–12:00',hall:'Hall A'},
+  {course:'Database Management Systems', code:'CS402',type:'Model',date:'2025-03-28',time:'09:00–12:00',hall:'Hall B'},
+  {course:'Operating Systems',           code:'CS403',type:'Semester',date:'2025-04-05',time:'09:00–12:00',hall:'Hall C'},
+];
+
+// ════════════════════════════════════════════════
+// APP STATE & THEME
+// ════════════════════════════════════════════════
+let CUR_USER=null, CUR_ROLE='admin', CUR_PAGE='dashboard', COLLAPSED=false;
+let STEP_BY_STEP=false, CUR_SUBJECT='General';
+let CHAT_HISTORY=[], CHAT_SESSIONS=[], CUR_SESSION=null, CHAT_LOADING=false;
+let COLLEGE_NAME='EduManage Institute', COLLEGE_TAGLINE='Excellence in Education';
+let LOGO_URL='', LOGIN_BANNER='';
+let CLR_PRIMARY='#a05aff', CLR_ACCENT='#1bcfb4', CLR_BG='#f4f5fb', CLR_SURFACE='#ffffff';
+
+const NAV_MAP={
+  dashboard: {label:'Dashboard',  icon:'home',  roles:['admin','faculty']},
+  myprofile: {label:'My Dashboard',icon:'user', roles:['student']},
+  students:  {label:'Students',   icon:'users', roles:['admin','faculty']},
+  faculty:   {label:'Faculty Dashboard',icon:'book',  roles:['admin','faculty','student']},
+  courses:   {label:'Courses',    icon:'book2', roles:['admin','faculty','student']},
+  hostel:    {label:'Hostel',     icon:'home2', roles:['admin','student']},
+  fees:      {label:'Fees',       icon:'dollar',roles:['admin','student']},
+  notices:   {label:'Notices',    icon:'bell',  roles:['admin','faculty','student']},
+  studybot:  {label:'Study AI',   icon:'brain', roles:['admin','faculty','student']},
+  manage:    {label:'Manage Data',icon:'edit',  roles:['admin']},
+  settings:  {label:'Settings',   icon:'gear',  roles:['admin']},
+};
+const PAGE_TITLES={dashboard:'Dashboard',myprofile:'My Dashboard',students:'Students',faculty:'Faculty',courses:'Courses',hostel:'Hostel Administration',fees:'Fees & Finance',notices:'Notices',studybot:'AI Study Assistant',manage:'Manage Data',settings:'White-Label Settings'};
+const SVG_ICONS={
+  home:  '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  user:  '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  book:  '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  book2: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  home2: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  dollar:'<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  bell:  '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  brain: '<path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.46 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.46 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2z"/>',
+  edit:  '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+  gear:  '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+};
+
+function ico(name,sz=16){return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SVG_ICONS[name]||''}</svg>`}
+function badge(txt,cls){return `<span class="badge ${cls}">${txt}</span>`}
+function feeBadge(s){const m={Paid:'b-green',Pending:'b-gold',Overdue:'b-red'};return badge(s,m[s]||'b-muted')}
+function attColor(v){return v>=75?'var(--green)':v>=51?'var(--gold)':'var(--red)'}
+function attLabel(v){return v>=75?'Good':v>=51?'Average':'Poor'}
+function attBadge(v){const c=v>=75?'b-green':v>=51?'b-gold':'b-red';return badge(attLabel(v),c)}
+
+// Toast
+function showToast(msg,type='ok'){
+  const el=document.getElementById('toastEl');
+  el.className='toast toast-'+(type==='error'?'err':'ok');
+  el.textContent=(type==='error'?'✕ ':'✓ ')+msg;
+  el.style.display='block';
+  setTimeout(()=>el.style.display='none',3000);
+}
+
+// Apply theme
+function applyTheme(){
+  const r=document.documentElement;
+  r.style.setProperty('--primary',CLR_PRIMARY);
+  r.style.setProperty('--accent',CLR_ACCENT);
+  r.style.setProperty('--bg',CLR_BG);
+  r.style.setProperty('--surface',CLR_SURFACE);
+  r.style.setProperty('--surface2',lighten(CLR_SURFACE,7));
+  r.style.setProperty('--border',lighten(CLR_SURFACE,14));
+}
+function lighten(hex,amt){
+  try{
+    let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+    r=Math.min(255,r+amt);g=Math.min(255,g+amt);b=Math.min(255,b+amt);
+    return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+  }catch{return hex}
+}
+
+// ════════════════════════════════════════════════
+// LOGIN
+// ════════════════════════════════════════════════
+let SEL_ROLE='admin';
+function selectRole(el,role){
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); SEL_ROLE=role;
+  const names={admin:'Admin',faculty:'Faculty',student:'Student',parent:'Parent'};
+  document.getElementById('loginBtn').textContent=`Enter as ${names[role]} →`;
+}
+function doLogin(){
+  CUR_USER=USERS[SEL_ROLE]; CUR_ROLE=SEL_ROLE;
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('mainApp').style.display='flex';
+  initApp();
+  navigateTo(CUR_ROLE==='student'?'myprofile':CUR_ROLE==='faculty'?'faculty':'dashboard');
+}
+function doLogout(){
+  CUR_USER=null;
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('.role-btn[data-role="admin"]').classList.add('active');
+  SEL_ROLE='admin';
+  document.getElementById('loginBtn').textContent='Enter as Admin →';
+}
+
+function initApp(){
+  const av=CUR_USER.av;
+  document.getElementById('sbAvatar').textContent=av;
+  document.getElementById('sbName').textContent=CUR_USER.name;
+  document.getElementById('sbRole').textContent=CUR_ROLE;
+  document.getElementById('topAvatar').textContent=av;
+  document.getElementById('topBadge').textContent=CUR_ROLE;
+  document.getElementById('topBadge').className='role-badge rb-'+CUR_ROLE;
+  document.getElementById('sbCollegeName').textContent=COLLEGE_NAME;
+  buildSidebarNav();
+}
+
+function buildSidebarNav(){
+  const nav=document.getElementById('sbNav');
+  nav.innerHTML='<div class="sb-label st">Navigation</div>';
+  Object.entries(NAV_MAP).forEach(([id,cfg])=>{
+    if(!cfg.roles.includes(CUR_ROLE)) return;
+    const d=document.createElement('div');
+    d.className='sb-item'+(id===CUR_PAGE?' active':'');
+    d.dataset.page=id;
+    d.innerHTML=`<span style="flex-shrink:0">${ico(cfg.icon)}</span><span class="st">${cfg.label}</span>`;
+    d.onclick=()=>navigateTo(id);
+    nav.appendChild(d);
+  });
+}
+
+function toggleSidebar(){
+  COLLAPSED=!COLLAPSED;
+  const sb=document.getElementById('sidebar');
+  sb.classList.toggle('collapsed',COLLAPSED);
+  sb.querySelectorAll('.st').forEach(el=>el.style.display=COLLAPSED?'none':'');
+}
+
+function navigateTo(page){
+  CUR_PAGE=page;
+  document.querySelectorAll('.sb-item').forEach(el=>el.classList.toggle('active',el.dataset.page===page));
+  document.getElementById('topTitle').textContent=PAGE_TITLES[page]||page;
+  document.getElementById('topSub').textContent=CUR_USER.dept||'';
+  renderPage(page);
+}
+
+// ════════════════════════════════════════════════
+// PAGE RENDERER
+// ════════════════════════════════════════════════
+let chartInstances={};
+function destroyCharts(){Object.values(chartInstances).forEach(c=>{try{c.destroy()}catch{}});chartInstances={};}
+
+function renderPage(page){
+  destroyCharts();
+  const el=document.getElementById('contentArea');
+  const pages={
+    dashboard: renderDashboard,
+    myprofile: renderStudentDashboard,
+    students:  renderStudents,
+    faculty:   renderFaculty,
+    courses:   renderCourses,
+    hostel:    renderHostel,
+    fees:      renderFees,
+    notices:   renderNotices,
+    studybot:  renderStudyBot,
+    manage:    renderManage,
+    settings:  renderSettings,
+  };
+  el.innerHTML='';
+  if(pages[page]) pages[page](el);
+}
+
+// ═══════ DASHBOARD ═══════
+function renderDashboard(el){
+  el.innerHTML=`
+  <div class="stat-grid g4">
+    <div class="stat-card sc-blue"><div class="sc-icon">🎓</div><div class="sc-val">1,247</div><div class="sc-label">Total Students</div></div>
+    <div class="stat-card sc-purple"><div class="sc-icon">👨‍🏫</div><div class="sc-val">48</div><div class="sc-label">Faculty Members</div></div>
+    <div class="stat-card sc-green"><div class="sc-icon">📚</div><div class="sc-val">32</div><div class="sc-label">Active Courses</div></div>
+    <div class="stat-card sc-gold"><div class="sc-icon">💰</div><div class="sc-val">₹2.4M</div><div class="sc-label">Fees Collected</div></div>
+  </div>
+  <div class="stat-grid g2">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">📈 Enrollment Trend</div>
+      <div style="display:flex;align-items:flex-end;gap:5px;height:56px" id="miniChart"></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:5px">
+        ${['W1','W2','W3','W4','W5','W6','W7'].map(w=>`<span>${w}</span>`).join('')}
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">📢 Recent Notices</div>
+      ${NOTICES.map(n=>`<div class="notice-item"><div class="ndot ${n.priority}"></div><div><div style="font-size:13px;font-weight:600">${n.title}</div><div style="font-size:11px;color:var(--muted)">${n.date} · For ${n.for}</div></div></div>`).join('')}
+    </div>
+  </div>
+  <div class="stat-grid g3" style="margin-top:14px">
+    <div class="card" style="margin-bottom:0"><div class="card-title">🏠 Hostel Occupancy</div><div style="font-size:26px;font-weight:800;font-family:var(--mono);color:var(--primary)">312<span style="font-size:14px;color:var(--muted)">/360</span></div><div class="prog-bar"><div class="prog-fill" style="width:87%;background:var(--primary)"></div></div><div style="font-size:11px;color:var(--muted);margin-top:5px">87% capacity · 3 blocks</div></div>
+    <div class="card" style="margin-bottom:0"><div class="card-title">💰 Fee Collection</div><div style="font-size:26px;font-weight:800;font-family:var(--mono);color:var(--green)">87%</div><div class="prog-bar"><div class="prog-fill" style="width:87%;background:var(--green)"></div></div><div style="font-size:11px;color:var(--muted);margin-top:5px">42 pending · 8 overdue</div></div>
+    <div class="card" style="margin-bottom:0"><div class="card-title">✅ Attendance Today</div><div style="font-size:26px;font-weight:800;font-family:var(--mono);color:var(--accent2)">91%</div><div class="prog-bar"><div class="prog-fill" style="width:91%;background:var(--accent2)"></div></div><div style="font-size:11px;color:var(--muted);margin-top:5px">1,136 of 1,247 present</div></div>
+  </div>`;
+  const mc=document.getElementById('miniChart');
+  [45,62,55,78,68,85,72].forEach(v=>{const b=document.createElement('div');b.className='bar';b.style.height=v+'%';mc.appendChild(b);});
+}
+
+// ═══════ STUDENT DASHBOARD — Modern Redesign ═══════
+function renderStudentDashboard(el){
+  const overallAtt=(ATTENDANCE.reduce((a,c)=>a+c.pct,0)/ATTENDANCE.length).toFixed(1);
+  el.innerHTML=`
+  <div style="max-width:820px;margin:0 auto">
+
+    <!-- Hero banner -->
+    <div style="background:linear-gradient(135deg,#6c2bd9,#a05aff 45%,#1bcfb4);border-radius:20px;padding:28px 32px;margin-bottom:20px;position:relative;overflow:hidden">
+      <div style="position:absolute;right:-20px;top:-20px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.08)"></div>
+      <div style="position:absolute;right:60px;bottom:-40px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.05)"></div>
+      <div style="display:flex;align-items:center;gap:20px;position:relative;z-index:1">
+        <div style="width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;flex-shrink:0;backdrop-filter:blur(8px)">${CUR_USER.av}</div>
+        <div style="flex:1">
+          <div style="color:rgba(255,255,255,.75);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">Student Portal</div>
+          <div style="color:#fff;font-size:22px;font-weight:800;margin-bottom:4px">${CUR_USER.name}</div>
+          <div style="color:rgba(255,255,255,.8);font-size:13px">23ECE032 · B.E. Electronics & Communication · Sem 6</div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+          <button style="background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.4);border-radius:22px;padding:8px 18px;color:#fff;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;backdrop-filter:blur(8px);transition:all .15s" onmouseover="this.style.background='rgba(255,255,255,.3)'" onmouseout="this.style.background='rgba(255,255,255,.2)'">💬 Raise Request</button>
+          <div style="color:rgba(255,255,255,.6);font-size:11px;margin-top:8px">${new Date().toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'})}</div>
+        </div>
+      </div>
+      <!-- Quick stats row in banner -->
+      <div style="display:flex;gap:12px;margin-top:22px;position:relative;z-index:1">
+        ${[['📊',overallAtt+'%','Attendance'],['⭐','8.2','CGPA'],['📚','5','Courses'],['🏠','A-204','Room']].map(([e,v,l])=>`
+        <div style="flex:1;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:12px;backdrop-filter:blur(8px)">
+          <div style="font-size:16px;margin-bottom:4px">${e}</div>
+          <div style="color:#fff;font-size:17px;font-weight:800;font-family:var(--mono)">${v}</div>
+          <div style="color:rgba(255,255,255,.7);font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">${l}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <!-- Tab navigation — pill style -->
+    <div style="display:flex;gap:6px;margin-bottom:18px;background:#f0f1f9;border-radius:14px;padding:5px;overflow-x:auto" id="stuTabs">
+      ${[
+        ['overview','🏠 Overview'],
+        ['attendance','📊 Attendance'],
+        ['marks','📝 Marks'],
+        ['exams','📅 Exams'],
+        ['fees','💰 Fees'],
+        ['hostel','🏠 Hostel']
+      ].map(([t,l],i)=>`<button class="stu-tab-btn${i===0?' stu-tab-active':''}" data-tab="${t}" onclick="stuTab('${t}',this)" style="flex:1;min-width:fit-content;padding:9px 16px;border-radius:10px;border:none;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap;${i===0?'background:#fff;color:#a05aff;box-shadow:0 2px 8px rgba(160,90,255,.15)':'background:transparent;color:#6b7280'}">${l}</button>`).join('')}
+    </div>
+
+    <div id="stuTabContent"></div>
+  </div>`;
+  renderStuTab('overview');
+}
+
+function stuTab(tab,btn){
+  document.querySelectorAll('.stu-tab-btn').forEach(b=>{
+    b.style.background='transparent';b.style.color='#6b7280';b.style.boxShadow='none';
+  });
+  btn.style.background='#fff';btn.style.color='#a05aff';btn.style.boxShadow='0 2px 8px rgba(160,90,255,.15)';
+  renderStuTab(tab);
+}
+
+function renderStuTab(tab){
+  const el=document.getElementById('stuTabContent');
+  destroyCharts();
+  if(tab==='overview') renderStuOverview(el);
+  else if(tab==='attendance') renderStuAttendance(el);
+  else if(tab==='marks') renderStuMarks(el);
+  else if(tab==='exams') renderStuExams(el);
+  else if(tab==='fees') renderStuFees(el);
+  else if(tab==='hostel') renderStuHostel(el);
+}
+
+function renderStuOverview(el){
+  el.innerHTML=`
+  <!-- Info cards row -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px">
+    ${[
+      {icon:'📱',label:'Mobile',val:'6374742431',color:'#a05aff',bg:'rgba(160,90,255,.08)'},
+      {icon:'✉️',label:'Email',val:'720523106032@ecetonline.com',color:'#1bcfb4',bg:'rgba(27,207,180,.08)'},
+      {icon:'🩸',label:'Blood Group',val:'AB+',color:'#fe9496',bg:'rgba(254,148,150,.08)'},
+      {icon:'📅',label:'Date of Birth',val:'27-Apr-2006',color:'#4bcbeb',bg:'rgba(75,203,235,.08)'},
+    ].map(c=>`<div style="background:${c.bg};border:1px solid ${c.color}30;border-radius:14px;padding:14px;border-top:3px solid ${c.color}">
+      <div style="font-size:18px;margin-bottom:6px">${c.icon}</div>
+      <div style="font-size:10px;color:#6b7280;text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">${c.label}</div>
+      <div style="font-size:12px;font-weight:700;color:#1a1a3e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${c.val}">${c.val}</div>
+    </div>`).join('')}
+  </div>
+
+  <!-- Main content 2-col -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+
+    <!-- Fees card — modern donut -->
+    <div style="background:#fff;border:1px solid #e2e4f0;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(160,90,255,.06)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <span style="font-size:14px;font-weight:700;color:#1a1a3e">💰 Fee Status</span>
+        <span style="background:#f0fdf9;color:#1bcfb4;border:1px solid #a7f3e0;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700">AY 2025-26</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:18px">
+        ${donutSVG(47,'#1bcfb4',88)}
+        <div style="flex:1">
+          <div style="margin-bottom:10px">
+            <div style="font-size:11px;color:#6b7280;margin-bottom:2px">Fees Paid</div>
+            <div style="font-size:18px;font-weight:800;color:#1bcfb4;font-family:var(--mono)">₹44,125</div>
+          </div>
+          <div style="height:1px;background:#f0f1f9;margin-bottom:10px"></div>
+          <div>
+            <div style="font-size:11px;color:#6b7280;margin-bottom:2px">Pending</div>
+            <div style="font-size:18px;font-weight:800;color:#fe9496;font-family:var(--mono)">₹49,500</div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:14px;height:6px;background:#f0f1f9;border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:47%;background:linear-gradient(90deg,#1bcfb4,#a05aff);border-radius:3px"></div>
+      </div>
+      <div style="font-size:11px;color:#6b7280;margin-top:5px">47% paid of ₹93,625 total</div>
+    </div>
+
+    <!-- Library + parent -->
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="background:#fff;border:1px solid #e2e4f0;border-radius:16px;padding:18px;box-shadow:0 2px 12px rgba(160,90,255,.06);flex:1">
+        <div style="font-size:13px;font-weight:700;color:#1a1a3e;margin-bottom:12px">📚 Library</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f0f1f9">
+          <span style="font-size:12px;color:#6b7280">Issued books</span>
+          <span style="font-size:16px;font-weight:800;color:#a05aff;font-family:var(--mono)">2</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0">
+          <span style="font-size:12px;color:#6b7280">Pending returns</span>
+          <span style="font-size:16px;font-weight:800;color:#fe9496;font-family:var(--mono)">1</span>
+        </div>
+      </div>
+      <div style="background:linear-gradient(135deg,rgba(160,90,255,.08),rgba(27,207,180,.06));border:1px solid rgba(160,90,255,.15);border-radius:16px;padding:16px">
+        <div style="font-size:11px;font-weight:700;color:#a05aff;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">👨‍👩‍👦 Guardian</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#a05aff,#1bcfb4);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0">TM</div>
+          <div>
+            <div style="font-size:13px;font-weight:700;color:#1a1a3e">Thiru murugan A</div>
+            <div style="font-size:12px;color:#6b7280">9787890449</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timetable — horizontal timeline style -->
+  <div style="background:#fff;border:1px solid #e2e4f0;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 2px 12px rgba(160,90,255,.06)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <span style="font-size:14px;font-weight:700;color:#1a1a3e">🗓️ Today's Schedule</span>
+      <span style="font-size:12px;color:#6b7280;font-weight:600">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'short'})}</span>
+    </div>
+    <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
+      ${TIMETABLE.map((s,i)=>s.type==='break'
+        ?`<div style="min-width:52px;background:#fff8ec;border:1.5px dashed #fde68a;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">☕</div>`
+        :`<div style="min-width:120px;flex-shrink:0;background:${i%2===0?'rgba(160,90,255,.06)':'rgba(27,207,180,.06)'};border:1.5px solid ${i%2===0?'rgba(160,90,255,.2)':'rgba(27,207,180,.2)'};border-radius:12px;padding:12px;border-top:3px solid ${i%2===0?'#a05aff':'#1bcfb4'}">
+          <div style="font-size:10px;color:#6b7280;margin-bottom:5px">${s.time}</div>
+          <div style="font-size:13px;font-weight:800;color:${i%2===0?'#a05aff':'#0d9488'};font-family:var(--mono)">${s.code}</div>
+          <div style="font-size:11px;color:#6b7280;margin-top:3px">${s.prof}</div>
+        </div>`
+      ).join('')}
+    </div>
+  </div>
+
+  <!-- AI Insights — redesigned -->
+  <div style="background:#fff;border:1px solid #e2e4f0;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(160,90,255,.06)">
+    <div style="font-size:14px;font-weight:700;color:#1a1a3e;margin-bottom:14px">🤖 AI Insights & Suggestions</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div style="background:linear-gradient(135deg,#f0fdf9,#e6faf7);border:1.5px solid #a7f3e0;border-radius:12px;padding:14px">
+        <div style="font-size:12px;font-weight:800;color:#0d9488;margin-bottom:8px;display:flex;align-items:center;gap:6px">🏆 Great Performance</div>
+        ${ATTENDANCE.filter(a=>a.pct>=75).map(a=>`<div style="font-size:11px;color:#374151;margin-bottom:5px;padding-left:12px;border-left:2px solid #1bcfb4">
+          <span style="font-weight:700">${a.code}</span> — ${a.pct}%
+        </div>`).join('')}
+      </div>
+      <div style="background:linear-gradient(135deg,#fefce8,#fef9c3);border:1.5px solid #fde68a;border-radius:12px;padding:14px">
+        <div style="font-size:12px;font-weight:800;color:#a16207;margin-bottom:8px;display:flex;align-items:center;gap:6px">💡 Needs Attention</div>
+        ${ATTENDANCE.filter(a=>a.pct<75).map(a=>`<div style="font-size:11px;color:#374151;margin-bottom:5px;padding-left:12px;border-left:2px solid #f5c842">
+          <span style="font-weight:700">${a.code}</span> — ${a.pct}%
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function donutSVG(pct,color,size=82){
+  const r=34,c=2*Math.PI*r,f=(pct/100)*c;
+  return `<div class="donut-wrap" style="width:${size}px;height:${size}px">
+    <svg width="${size}" height="${size}" viewBox="0 0 86 86">
+      <circle cx="43" cy="43" r="${r}" fill="none" stroke="var(--border)" stroke-width="9"/>
+      <circle cx="43" cy="43" r="${r}" fill="none" stroke="${color}" stroke-width="9"
+        stroke-dasharray="${f} ${c}" stroke-linecap="round" transform="rotate(-90 43 43)"/>
+    </svg>
+    <div class="donut-label"><span style="font-size:15px;font-weight:800;font-family:var(--mono)">${pct}%</span></div>
+  </div>`;
+}
+
+function renderStuAttendance(el){
+  const overall=(ATTENDANCE.reduce((a,c)=>a+c.pct,0)/ATTENDANCE.length).toFixed(2);
+  el.innerHTML=`
+  <div class="card">
+    <div class="card-title">📊 Overall Attendance — Semester 6</div>
+    <div style="display:flex;gap:16px;align-items:center;margin-bottom:20px">
+      ${donutSVG(Math.round(overall),'#1D9E75',100)}
+      <div>
+        <div style="font-size:24px;font-weight:800;font-family:var(--mono)">${overall}%</div>
+        <div style="font-size:13px;color:var(--muted)">Overall average</div>
+        <div style="display:flex;gap:10px;margin-top:8px;font-size:11px">
+          ${[['#1D9E75','Good ≥75%'],['var(--gold)','Avg 51–74%'],['var(--red)','Poor ≤50%']].map(([c,l])=>`<div style="display:flex;align-items:center;gap:4px"><div style="width:9px;height:9px;border-radius:50%;background:${c}"></div>${l}</div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="sub-bar">
+      ${ATTENDANCE.map(a=>`
+      <div class="sub-row-item">
+        <div class="sub-code-row">
+          <span style="font-family:var(--mono);font-size:11px;font-weight:700">${a.code}</span>
+          <span style="font-weight:700;color:${attColor(a.pct)};font-family:var(--mono)">${a.pct}%</span>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${a.pct}%;background:${attColor(a.pct)}"></div></div>
+        <div style="font-size:10px;color:var(--muted)">${a.name} · ${a.present}/${a.total} · ${attLabel(a.pct)}</div>
+      </div>`).join('')}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">📊 Semester-wise Attendance</div>
+    <div style="position:relative;height:180px"><canvas id="attSemChart"></canvas></div>
+    <div style="display:flex;gap:12px;margin-top:8px;font-size:11px">
+      ${[['#2E7D32','Good (≥75%)'],['#F9A825','Average (51–74%)'],['#C62828','Poor (≤50%)']].map(([c,l])=>`<span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:50%;background:${c};display:inline-block"></span>${l}</span>`).join('')}
+    </div>
+  </div>`;
+  setTimeout(()=>{
+    const ctx=document.getElementById('attSemChart');
+    if(ctx) chartInstances.attSem=new Chart(ctx,{type:'bar',data:{labels:['Sem 4','Sem 5','Sem 6'],datasets:[{data:[82,79,75.83],backgroundColor:['#2E7D32','#2E7D32','#2E7D32'],borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{min:0,max:100,ticks:{callback:v=>v+'%'}}}}});
+  },100);
+}
+
+function renderStuMarks(el){
+  el.innerHTML=`
+  <div class="card">
+    <div class="card-title">📝 Internal Marks — Semester 6</div>
+    ${MARKS.map(m=>`
+    <div style="margin-bottom:18px">
+      <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:8px">${m.code} — ${m.name}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${['CIA1','CIA2','CIA3'].map(k=>{const v=m[k],p=Math.round((v/m.max)*100);const c=p>=75?'#1D9E75':p>=50?'var(--gold)':'var(--red)';return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:10px 14px;min-width:78px;text-align:center"><div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">${k}</div><div style="font-size:20px;font-weight:800;font-family:var(--mono);color:${c}">${v}</div><div style="font-size:10px;color:var(--muted)">/ ${m.max}</div><div class="prog-bar" style="margin-top:6px"><div class="prog-fill" style="width:${p}%;background:${c}"></div></div></div>`;}).join('')}
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:10px 14px;min-width:78px;text-align:center;border-color:var(--primary)"><div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Avg</div><div style="font-size:20px;font-weight:800;font-family:var(--mono);color:var(--primary)">${((m.CIA1+m.CIA2+m.CIA3)/3).toFixed(1)}</div><div style="font-size:10px;color:var(--muted)">/ ${m.max}</div></div>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function renderStuExams(el){
+  el.innerHTML=`
+  <div class="card">
+    <div class="card-title">📅 Upcoming Exam Schedule</div>
+    ${EXAMS.map(e=>{
+      const d=new Date(e.date);
+      const days=Math.ceil((d-new Date())/(1000*60*60*24));
+      const typeC=e.type==='CIA'?'b-blue':e.type==='Model'?'b-gold':'b-purple';
+      return `<div style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);align-items:flex-start">
+        <div style="background:linear-gradient(135deg,#a05aff,#1bcfb4);color:#fff;border-radius:9px;padding:8px 10px;text-align:center;min-width:50px;flex-shrink:0">
+          <div style="font-size:20px;font-weight:800;line-height:1">${d.getDate()}</div>
+          <div style="font-size:10px">${d.toLocaleDateString('en-IN',{month:'short'})}</div>
+        </div>
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:13px">${e.course}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px">${e.code} · ${badge(e.type,typeC)}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px">⏰ ${e.time} · Hall: ${e.hall}</div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);white-space:nowrap">${days}d away</div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function renderStuFees(el){
+  const myFee=FEES[0];
+  const paidPct=Math.round((myFee.paid/(myFee.paid+myFee.due||1))*100)||47;
+  el.innerHTML=`
+  <!-- Fee hero strip -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px">
+    <div style="background:linear-gradient(135deg,#1bcfb4,#0d9488);border-radius:16px;padding:22px;color:#fff;position:relative;overflow:hidden">
+      <div style="position:absolute;right:-10px;top:-10px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.1)"></div>
+      <div style="font-size:11px;opacity:.8;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Total Paid</div>
+      <div style="font-size:30px;font-weight:800;font-family:var(--mono)">₹44,125</div>
+      <div style="margin-top:10px;height:5px;background:rgba(255,255,255,.3);border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${paidPct}%;background:#fff;border-radius:3px"></div>
+      </div>
+      <div style="font-size:11px;opacity:.8;margin-top:5px">${paidPct}% of total paid</div>
+    </div>
+    <div style="background:linear-gradient(135deg,#fe9496,#e53e3e);border-radius:16px;padding:22px;color:#fff;position:relative;overflow:hidden">
+      <div style="position:absolute;right:-10px;top:-10px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.1)"></div>
+      <div style="font-size:11px;opacity:.8;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Pending</div>
+      <div style="font-size:30px;font-weight:800;font-family:var(--mono)">₹49,500</div>
+      <div style="font-size:11px;opacity:.8;margin-top:14px">Due by 15 Mar 2025</div>
+    </div>
+  </div>
+
+  <!-- Donut + breakdown -->
+  <div style="background:#fff;border:1px solid #e2e4f0;border-radius:16px;padding:22px;margin-bottom:14px;box-shadow:0 2px 12px rgba(160,90,255,.06)">
+    <div style="font-size:14px;font-weight:700;color:#1a1a3e;margin-bottom:16px">💰 Fee Breakdown</div>
+    <div style="display:flex;align-items:center;gap:24px">
+      ${donutSVG(paidPct,'#1bcfb4',110)}
+      <div style="flex:1">
+        ${[['Tuition Fee','₹85,000','#a05aff'],['Hostel Fee','₹42,000','#1bcfb4'],['Miscellaneous','₹5,000','#4bcbeb']].map(([l,v,c])=>`
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f1f9">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="width:10px;height:10px;border-radius:3px;background:${c}"></div>
+            <span style="font-size:13px;color:#374151">${l}</span>
+          </div>
+          <span style="font-size:13px;font-weight:700;color:#1a1a3e;font-family:var(--mono)">${v}</span>
+        </div>`).join('')}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;margin-top:4px">
+          <span style="font-size:13px;font-weight:700;color:#1a1a3e">Total</span>
+          <span style="font-size:16px;font-weight:800;color:#a05aff;font-family:var(--mono)">₹1,32,000</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div style="background:#fff;border:1px solid #e2e4f0;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(160,90,255,.06)">
+    <div style="font-size:14px;font-weight:700;color:#1a1a3e;margin-bottom:14px">📊 Semester-wise Fee History</div>
+    <div style="position:relative;height:180px"><canvas id="feeChart"></canvas></div>
+  </div>`;
+  setTimeout(()=>{
+    const ctx=document.getElementById('feeChart');
+    if(ctx) chartInstances.fee=new Chart(ctx,{type:'bar',data:{labels:['Sem 1','Sem 2','Sem 3','Sem 4','Sem 5','Sem 6'],datasets:[{label:'Paid',data:[120000,120000,120000,120000,120000,44125],backgroundColor:'#1bcfb4',borderRadius:6},{label:'Pending',data:[0,0,0,0,0,49500],backgroundColor:'rgba(254,148,150,.7)',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,ticks:{callback:v=>'₹'+(v/1000)+'K'}}}}});
+  },100);
+}
+
+function renderStuHostel(el){
+  el.innerHTML=`
+  <!-- Hostel hero -->
+  <div style="background:linear-gradient(135deg,#1bcfb4,#0d9488);border-radius:20px;padding:28px;margin-bottom:18px;position:relative;overflow:hidden">
+    <div style="position:absolute;right:-20px;top:-20px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.1)"></div>
+    <div style="position:absolute;right:50px;bottom:-30px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.07)"></div>
+    <div style="position:relative;z-index:1;display:flex;align-items:center;gap:20px">
+      <div style="width:64px;height:64px;border-radius:16px;background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.4);display:flex;align-items:center;justify-content:center;font-size:28px">🏠</div>
+      <div>
+        <div style="color:rgba(255,255,255,.8);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Hostel Room</div>
+        <div style="color:#fff;font-size:32px;font-weight:800;font-family:var(--mono);line-height:1.1">A-204</div>
+        <div style="color:rgba(255,255,255,.8);font-size:13px;margin-top:3px">Block A · Floor 2 · Double Room</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Room details grid -->
+  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px">
+    ${[
+      {icon:'🔑',label:'Room Number',val:'A-204',color:'#a05aff',bg:'rgba(160,90,255,.06)'},
+      {icon:'🏢',label:'Block',val:'Block A',color:'#1bcfb4',bg:'rgba(27,207,180,.06)'},
+      {icon:'🛏️',label:'Room Type',val:'Double Sharing',color:'#4bcbeb',bg:'rgba(75,203,235,.06)'},
+      {icon:'🏗️',label:'Floor',val:'2nd Floor',color:'#fe9496',bg:'rgba(254,148,150,.06)'},
+    ].map(d=>`<div style="background:#fff;border:1px solid #e2e4f0;border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+      <div style="width:36px;height:36px;border-radius:10px;background:${d.bg};display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:10px">${d.icon}</div>
+      <div style="font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">${d.label}</div>
+      <div style="font-size:16px;font-weight:800;color:${d.color};font-family:var(--mono)">${d.val}</div>
+    </div>`).join('')}
+  </div>
+
+  <!-- Amenities & notice -->
+  <div style="background:#fff;border:1px solid #e2e4f0;border-radius:16px;padding:18px;box-shadow:0 2px 12px rgba(160,90,255,.06)">
+    <div style="font-size:13px;font-weight:700;color:#1a1a3e;margin-bottom:12px">🏡 Amenities</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      ${['WiFi','Hot Water','Laundry','Study Room','CCTV','Generator Backup'].map(a=>`<span style="background:rgba(160,90,255,.08);border:1px solid rgba(160,90,255,.2);border-radius:20px;padding:5px 12px;font-size:11px;font-weight:700;color:#a05aff">${a}</span>`).join('')}
+    </div>
+    <div style="background:#fefce8;border:1px solid #fde68a;border-radius:10px;padding:12px;font-size:12px;color:#a16207">
+      <strong>Need a room change?</strong> Raise a request from the top-right button in your profile.
+    </div>
+  </div>`;
+}
+
+// ═══════ STUDENTS ═══════
+let studentSearch='';
+function renderStudents(el){
+  const filtered=STUDENTS.filter(s=>!studentSearch||s.name.toLowerCase().includes(studentSearch.toLowerCase())||s.id.toLowerCase().includes(studentSearch.toLowerCase()));
+  el.innerHTML=`
+  <div class="stat-grid g4">
+    <div class="stat-card sc-blue"><div class="sc-val">1,247</div><div class="sc-label">Total Students</div></div>
+    <div class="stat-card sc-purple"><div class="sc-val">986</div><div class="sc-label">Hostel Residents</div></div>
+    <div class="stat-card sc-green"><div class="sc-val">261</div><div class="sc-label">Day Scholars</div></div>
+    <div class="stat-card sc-gold"><div class="sc-val">42</div><div class="sc-label">Fee Pending</div></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-header">
+      <div class="table-title">Student Directory</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="search-box"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input placeholder="Search…" oninput="studentSearch=this.value;renderPage('students')" value="${studentSearch}"/></div>
+        <button class="btn btn-primary" onclick="openAddStudent()">+ Add Student</button>
+      </div>
+    </div>
+    <table><thead><tr><th>ID</th><th>Name</th><th>Dept</th><th>Sem</th><th>CGPA</th><th>Hostel</th><th>Fees</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>${filtered.map(s=>`<tr>
+      <td class="mono muted">${s.id}</td>
+      <td class="fw6">${s.name}</td>
+      <td>${badge(s.dept,'b-blue')}</td>
+      <td>${s.sem}</td>
+      <td><span class="mono">${s.cgpa}</span><span class="cgpa-bar"><span class="cgpa-fill" style="width:${s.cgpa*10}%"></span></span></td>
+      <td class="mono muted">${s.hostel}</td>
+      <td>${feeBadge(s.fees)}</td>
+      <td>${badge(s.status,s.status==='Active'?'b-green':'b-muted')}</td>
+      <td style="display:flex;gap:5px"><button class="btn btn-ghost btn-sm" onclick="editStudent('${s.id}')">✎</button><button class="btn btn-danger btn-sm" onclick="delStudent('${s.id}')">✕</button></td>
+    </tr>`).join('')}</tbody></table>
+  </div>`;
+}
+
+function openAddStudent(){
+  openModal('Add New Student',`
+  <div class="form-grid">
+    <div class="field"><label>Full Name *</label><input id="f_name" placeholder="Arjun Patel"/></div>
+    <div class="field"><label>Student Code *</label><input id="f_code" placeholder="S2024001"/></div>
+    <div class="field"><label>Department</label><select id="f_dept"><option>CSE</option><option>ECE</option><option>ME</option><option>CE</option></select></div>
+    <div class="field"><label>Semester</label><select id="f_sem">${[1,2,3,4,5,6,7,8].map(s=>`<option>${s}</option>`).join('')}</select></div>
+    <div class="field"><label>CGPA</label><input id="f_cgpa" type="number" placeholder="8.5" step="0.1" min="0" max="10"/></div>
+    <div class="field"><label>Type</label><select id="f_type"><option value="hostel">Hostel</option><option value="day_scholar">Day Scholar</option></select></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:8px">
+    <button class="btn btn-primary" onclick="saveStudent()">Add Student</button>
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+  </div>`);
+}
+
+function saveStudent(){
+  const name=document.getElementById('f_name').value.trim();
+  const code=document.getElementById('f_code').value.trim();
+  if(!name||!code){showToast('Name and code required','error');return;}
+  const newS={id:code,name,dept:document.getElementById('f_dept').value,sem:parseInt(document.getElementById('f_sem').value),cgpa:parseFloat(document.getElementById('f_cgpa').value)||0,fees:'Pending',hostel:'—',status:'Active'};
+  STUDENTS.unshift(newS);
+  closeModal();showToast('Student added!');renderPage('students');
+}
+function editStudent(id){const s=STUDENTS.find(x=>x.id===id);if(!s)return;openModal('Edit Student',`<div class="form-grid"><div class="field"><label>Name</label><input id="e_name" value="${s.name}"/></div><div class="field"><label>CGPA</label><input id="e_cgpa" type="number" value="${s.cgpa}" step="0.1"/></div><div class="field"><label>Fees</label><select id="e_fees"><option${s.fees==='Paid'?' selected':''}>Paid</option><option${s.fees==='Pending'?' selected':''}>Pending</option><option${s.fees==='Overdue'?' selected':''}>Overdue</option></select></div><div class="field"><label>Status</label><select id="e_status"><option${s.status==='Active'?' selected':''}>Active</option><option${s.status==='Day Scholar'?' selected':''}>Day Scholar</option></select></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" onclick="updateStudent('${id}')">Save</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div>`);}
+function updateStudent(id){const s=STUDENTS.find(x=>x.id===id);if(!s)return;s.name=document.getElementById('e_name').value;s.cgpa=parseFloat(document.getElementById('e_cgpa').value);s.fees=document.getElementById('e_fees').value;s.status=document.getElementById('e_status').value;closeModal();showToast('Student updated!');renderPage('students');}
+function delStudent(id){if(!confirm('Delete this student?'))return;const i=STUDENTS.findIndex(x=>x.id===id);if(i>-1)STUDENTS.splice(i,1);showToast('Student deleted');renderPage('students');}
+
+// ═══════════════════════════════════════════════════════
+// FACULTY DASHBOARD — Complete Redesign with Profile
+// ═══════════════════════════════════════════════════════
+
+// ── Faculty Profile Data ───────────────────────────────────────────────────
+const FACULTY_PROFILES = {
+  'F001': {
+    id:'F001', name:'Prof. Meena Sharma', dept:'Computer Science & Engineering',
+    designation:'Professor', experience:12, joining:'15 Jul 2012',
+    email:'meena.sharma@college.edu', phone:'9876543210',
+    specialization:'Data Structures, Algorithms, Machine Learning',
+    qualifications:'Ph.D. (Computer Science) — IIT Madras, M.Tech (CSE) — NIT Trichy',
+    publications:14, workshops:8, awards:['Best Faculty 2022','Research Excellence 2021'],
+    status:'Active', courses:['CS401','CS403'], gender:'Female',
+  },
+  'F002': {
+    id:'F002', name:'Dr. Anil Gupta',     dept:'Mechanical Engineering',
+    designation:'Associate Professor', experience:8, joining:'01 Aug 2016',
+    email:'anil.gupta@college.edu', phone:'9988776655',
+    specialization:'Thermodynamics, Fluid Mechanics, Heat Transfer',
+    qualifications:'Ph.D. (Mech Eng) — IIT Delhi, B.Tech (ME) — IIT Roorkee',
+    publications:9, workshops:5, awards:['Young Innovator Award 2020'],
+    status:'Active', courses:['CS402','ME501'], gender:'Male',
+  },
+  'F003': {
+    id:'F003', name:'Prof. Sunita Das',   dept:'Electronics & Communication',
+    designation:'Professor', experience:15, joining:'10 Jan 2009',
+    email:'sunita.das@college.edu', phone:'9123456780',
+    specialization:'Digital Electronics, VLSI Design, Signal Processing',
+    qualifications:'Ph.D. (ECE) — IISc Bangalore, M.E. (ECE) — NIT Warangal',
+    publications:22, workshops:12, awards:['Best Researcher 2023','NAAC Commendation 2022','Teaching Excellence 2019'],
+    status:'Active', courses:['EC301'], gender:'Female',
+  },
+  'F004': {
+    id:'F004', name:'Dr. Vijay Kumar',    dept:'Civil Engineering',
+    designation:'Assistant Professor', experience:10, joining:'05 Mar 2014',
+    email:'vijay.kumar@college.edu', phone:'9001122334',
+    specialization:'Structural Analysis, Construction Materials, Surveying',
+    qualifications:'Ph.D. (Civil) — Anna University, B.E. (Civil) — Coimbatore Inst.',
+    publications:6, workshops:4, awards:[],
+    status:'On Leave', courses:[], gender:'Male',
+  },
+};
+
+// Faculty attendance data per course per student
+const FAC_ATT_DATA = {
+  'CS401': [
+    {id:'S001',name:'Arjun Patel',  dates:{'2025-03-10':'P','2025-03-12':'P','2025-03-14':'A','2025-03-17':'P','2025-03-19':'P','2025-03-21':'OD','2025-03-24':'P','2025-03-26':'P'}},
+    {id:'S002',name:'Priya Nair',   dates:{'2025-03-10':'P','2025-03-12':'A','2025-03-14':'P','2025-03-17':'P','2025-03-19':'P','2025-03-21':'P','2025-03-24':'A','2025-03-26':'P'}},
+    {id:'S003',name:'Kiran Singh',  dates:{'2025-03-10':'A','2025-03-12':'A','2025-03-14':'P','2025-03-17':'A','2025-03-19':'P','2025-03-21':'P','2025-03-24':'A','2025-03-26':'A'}},
+    {id:'S004',name:'Divya Menon',  dates:{'2025-03-10':'P','2025-03-12':'P','2025-03-14':'P','2025-03-17':'P','2025-03-19':'OD','2025-03-21':'P','2025-03-24':'P','2025-03-26':'P'}},
+    {id:'S005',name:'Rahul Verma',  dates:{'2025-03-10':'P','2025-03-12':'P','2025-03-14':'A','2025-03-17':'P','2025-03-19':'A','2025-03-21':'A','2025-03-24':'P','2025-03-26':'A'}},
+    {id:'S006',name:'Sneha Rao',    dates:{'2025-03-10':'P','2025-03-12':'P','2025-03-14':'P','2025-03-17':'P','2025-03-19':'P','2025-03-21':'P','2025-03-24':'P','2025-03-26':'P'}},
+  ],
+  'CS402': [
+    {id:'S001',name:'Arjun Patel',  dates:{'2025-03-11':'P','2025-03-13':'P','2025-03-18':'A','2025-03-20':'P','2025-03-25':'P','2025-03-27':'P'}},
+    {id:'S002',name:'Priya Nair',   dates:{'2025-03-11':'P','2025-03-13':'P','2025-03-18':'P','2025-03-20':'P','2025-03-25':'OD','2025-03-27':'P'}},
+    {id:'S003',name:'Kiran Singh',  dates:{'2025-03-11':'A','2025-03-13':'P','2025-03-18':'A','2025-03-20':'A','2025-03-25':'P','2025-03-27':'A'}},
+    {id:'S004',name:'Divya Menon',  dates:{'2025-03-11':'P','2025-03-13':'P','2025-03-18':'P','2025-03-20':'P','2025-03-25':'P','2025-03-27':'P'}},
+    {id:'S005',name:'Rahul Verma',  dates:{'2025-03-11':'P','2025-03-13':'A','2025-03-18':'P','2025-03-20':'A','2025-03-25':'A','2025-03-27':'P'}},
+    {id:'S006',name:'Sneha Rao',    dates:{'2025-03-11':'P','2025-03-13':'P','2025-03-18':'P','2025-03-20':'P','2025-03-25':'P','2025-03-27':'P'}},
+  ],
+};
+
+// Marks data — exam/assignment/quiz per student per course
+const FAC_MARKS_DATA = {
+  'CS401': [
+    {id:'S001',name:'Arjun Patel', CIA1:42,CIA2:38,CIA3:44,assign1:18,assign2:19,quiz1:9,quiz2:8,max:{CIA:50,assign:20,quiz:10}},
+    {id:'S002',name:'Priya Nair',  CIA1:46,CIA2:45,CIA3:47,assign1:20,assign2:19,quiz1:10,quiz2:9,max:{CIA:50,assign:20,quiz:10}},
+    {id:'S003',name:'Kiran Singh', CIA1:30,CIA2:28,CIA3:32,assign1:14,assign2:12,quiz1:6,quiz2:5,max:{CIA:50,assign:20,quiz:10}},
+    {id:'S004',name:'Divya Menon', CIA1:40,CIA2:38,CIA3:42,assign1:17,assign2:18,quiz1:8,quiz2:8,max:{CIA:50,assign:20,quiz:10}},
+    {id:'S005',name:'Rahul Verma', CIA1:25,CIA2:22,CIA3:27,assign1:11,assign2:10,quiz1:5,quiz2:4,max:{CIA:50,assign:20,quiz:10}},
+    {id:'S006',name:'Sneha Rao',   CIA1:48,CIA2:47,CIA3:49,assign1:20,assign2:20,quiz1:10,quiz2:10,max:{CIA:50,assign:20,quiz:10}},
+  ],
+  'CS402': [
+    {id:'S001',name:'Arjun Patel', CIA1:40,CIA2:36,CIA3:42,assign1:17,assign2:16,quiz1:8,quiz2:7,max:{CIA:50,assign:20,quiz:10}},
+    {id:'S002',name:'Priya Nair',  CIA1:44,CIA2:43,CIA3:46,assign1:19,assign2:18,quiz1:9,quiz2:9,max:{CIA:50,assign:20,quiz:10}},
+    {id:'S003',name:'Kiran Singh', CIA1:28,CIA2:24,CIA3:30,assign1:12,assign2:11,quiz1:5,quiz2:5,max:{CIA:50,assign:20,quiz:10}},
+    {id:'S004',name:'Divya Menon', CIA1:38,CIA2:36,CIA3:40,assign1:16,assign2:17,quiz1:8,quiz2:7,max:{CIA:50,assign:20,quiz:10}},
+    {id:'S005',name:'Rahul Verma', CIA1:22,CIA2:20,CIA3:25,assign1:10,assign2:9,quiz1:4,quiz2:4,max:{CIA:50,assign:20,quiz:10}},
+    {id:'S006',name:'Sneha Rao',   CIA1:46,CIA2:45,CIA3:48,assign1:20,assign2:19,quiz1:10,quiz2:9,max:{CIA:50,assign:20,quiz:10}},
+  ],
+};
+
+// OD requests
+let OD_REQUESTS = [
+  {id:'OD001',student:'S001',name:'Arjun Patel',  course:'CS401',date:'2025-03-21',reason:'Inter-college Hackathon',proof:'Certificate',status:'Approved'},
+  {id:'OD002',student:'S004',name:'Divya Menon',  course:'CS401',date:'2025-03-19',reason:'NSS Camp',proof:'NSS Letter',status:'Approved'},
+  {id:'OD003',student:'S002',name:'Priya Nair',   course:'CS402',date:'2025-03-25',reason:'Sports Tournament',proof:'Sports Letter',status:'Pending'},
+  {id:'OD004',student:'S003',name:'Kiran Singh',  course:'CS401',date:'2025-03-28',reason:'Medical Appointment',proof:'Medical Certificate',status:'Pending'},
+];
+
+// Today's attendance session
+let TODAY_ATT = {}; // {studentId: 'P'|'A'|'OD'}
+let FAC_ACTIVE_COURSE = 'CS401';
+let FAC_ACTIVE_MARKS_COURSE = 'CS401';
+let FAC_TAB = 'overview';
+
+function renderFaculty(el){
+  if(CUR_ROLE==='faculty') renderFacultyDashboard(el);
+  else renderFacultyAdmin(el);
+}
+
+function renderFacultyAdmin(el){
+  el.innerHTML=`
+  <div class="stat-grid g4">
+    <div class="stat-card sc-blue"><div class="sc-icon">👨‍🏫</div><div class="sc-val">${FACULTY.length}</div><div class="sc-label">Total Faculty</div></div>
+    <div class="stat-card sc-green"><div class="sc-icon">✅</div><div class="sc-val">${FACULTY.filter(f=>f.status==='Active').length}</div><div class="sc-label">Active</div></div>
+    <div class="stat-card sc-gold"><div class="sc-icon">🏖️</div><div class="sc-val">${FACULTY.filter(f=>f.status==='On Leave').length}</div><div class="sc-label">On Leave</div></div>
+    <div class="stat-card sc-purple"><div class="sc-icon">🏛️</div><div class="sc-val">8</div><div class="sc-label">Departments</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:14px">
+    ${Object.values(FACULTY_PROFILES).map(f=>`
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:border-color .15s"
+      onmouseenter="this.style.borderColor='var(--primary)'" onmouseleave="this.style.borderColor='var(--border)'">
+      <div style="height:5px;background:linear-gradient(90deg,var(--primary),var(--accent))"></div>
+      <div style="padding:18px">
+        <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:14px">
+          <div style="width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;flex-shrink:0">${f.name.split(' ').map(w=>w[0]).slice(0,2).join('')}</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${f.name}</div>
+            <div style="font-size:11px;color:var(--primary);font-weight:600;margin-top:2px">${f.designation}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:1px">${f.dept}</div>
+          </div>
+          <span style="padding:3px 8px;border-radius:5px;font-size:10px;font-weight:700;background:${f.status==='Active'?'rgba(16,185,129,.15)':'rgba(245,158,11,.15)'};color:${f.status==='Active'?'var(--green)':'var(--gold)'}">${f.status}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:11px;margin-bottom:12px">
+          ${[['Experience',f.experience+' yrs'],['Publications',f.publications],['Courses',f.courses.length+' active'],['Workshops',f.workshops]].map(([k,v])=>`<div style="background:var(--surface2);border-radius:7px;padding:8px"><div style="color:var(--muted)">${k}</div><div style="font-weight:700;margin-top:2px">${v}</div></div>`).join('')}
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px">
+          ${f.courses.map(c=>`<span style="padding:3px 8px;border-radius:5px;font-size:10px;font-weight:700;background:rgba(59,130,246,.12);color:var(--primary);font-family:var(--mono)">${c}</span>`).join('')||'<span style="font-size:11px;color:var(--muted)">No courses</span>'}
+        </div>
+        <div style="display:flex;gap:7px">
+          <button class="btn btn-ghost btn-sm" style="flex:1" onclick="viewFacultyProfile('${f.id}')">👁 View Profile</button>
+          <button class="btn btn-ghost btn-sm" onclick="editFacultyAdmin('${f.id}')">✎</button>
+          <button class="btn btn-danger btn-sm" onclick="delFaculty('${f.id}')">✕</button>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>
+  <div style="display:flex;justify-content:flex-end"><button class="btn btn-primary" onclick="openAddFaculty()">+ Add New Faculty</button></div>`;
+}
+
+function viewFacultyProfile(id){
+  const f=FACULTY_PROFILES[id];if(!f)return;
+  openModal('Faculty Profile — '+f.name,`
+  <div style="display:flex;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:14px">
+    <div style="width:60px;height:60px;border-radius:14px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;flex-shrink:0">${f.name.split(' ').map(w=>w[0]).slice(0,2).join('')}</div>
+    <div><div style="font-size:16px;font-weight:800">${f.name}</div><div style="font-size:12px;color:var(--primary);font-weight:600;margin-top:2px">${f.designation} · ${f.dept}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Joined ${f.joining} · ${f.experience} yrs</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;font-size:12px;margin-bottom:12px">
+    ${[['📧 Email',f.email],['📞 Phone',f.phone],['🎓 Qualification',f.qualifications],['🔬 Specialization',f.specialization]].map(([k,v])=>`<div style="background:var(--surface2);border-radius:8px;padding:9px"><div style="color:var(--muted);margin-bottom:3px">${k}</div><div style="font-weight:600;line-height:1.4">${v}</div></div>`).join('')}
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px">
+    ${[['📄',f.publications,'Publications'],['🛠️',f.workshops,'Workshops'],['📚',f.courses.length,'Courses']].map(([e,v,l])=>`<div style="background:var(--surface2);border-radius:8px;padding:10px;text-align:center"><div style="font-size:18px">${e}</div><div style="font-size:18px;font-weight:800;font-family:var(--mono);color:var(--primary)">${v}</div><div style="font-size:10px;color:var(--muted)">${l}</div></div>`).join('')}
+  </div>
+  ${f.awards.length?`<div style="margin-bottom:12px"><div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:7px">🏆 Awards</div>${f.awards.map(a=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px"><span style="color:var(--gold)">★</span>${a}</div>`).join('')}</div>`:''}
+  <button class="btn btn-ghost" onclick="closeModal()" style="width:100%;justify-content:center">Close</button>`,540);
+}
+
+function renderFacultyDashboard(el){
+  const prof=FACULTY_PROFILES['F001'];
+  const myCourses=COURSES.filter(c=>c.faculty===CUR_USER.name);
+  const pendingOD=OD_REQUESTS.filter(o=>o.status==='Pending').length;
+  el.innerHTML=`
+  <div style="max-width:960px">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:18px">
+      <div style="height:90px;background:linear-gradient(135deg,#0d1b6e 0%,#1a237e 40%,#283593 70%,#3949ab 100%);position:relative">
+        <div style="position:absolute;inset:0;opacity:.07;background:repeating-linear-gradient(45deg,transparent,transparent 18px,rgba(255,255,255,.15) 18px,rgba(255,255,255,.15) 20px)"></div>
+        <div style="position:absolute;top:12px;right:16px"><button class="btn btn-sm" style="background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:11px" onclick="openEditProfile()">✎ Edit Profile</button></div>
+      </div>
+      <div style="background:var(--surface);padding:0 22px 18px;display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap">
+        <div style="margin-top:-38px;width:78px;height:78px;border-radius:18px;background:linear-gradient(135deg,var(--primary),var(--accent));border:4px solid var(--surface);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;flex-shrink:0">${prof.name.split(' ').map(w=>w[0]).slice(0,2).join('')}</div>
+        <div style="flex:1;padding-top:12px;min-width:180px">
+          <div style="font-size:19px;font-weight:800">${prof.name}</div>
+          <div style="font-size:12px;color:var(--primary);font-weight:700;margin-top:2px">${prof.designation} · ${prof.dept}</div>
+          <div style="display:flex;gap:12px;margin-top:6px;flex-wrap:wrap">${[['📧',prof.email],['📞',prof.phone],['🗓️','Joined '+prof.joining]].map(([e,v])=>`<span style="font-size:11px;color:var(--muted)">${e} ${v}</span>`).join('')}</div>
+        </div>
+        <div style="display:flex;gap:9px;flex-wrap:wrap;padding-top:12px">
+          ${[['📚',myCourses.length,'Courses'],['👥',myCourses.reduce((a,c)=>a+c.enrolled,0),'Students'],['📄',prof.publications,'Papers'],['⏳',pendingOD,'OD Pending']].map(([e,v,l])=>`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:8px 14px;text-align:center"><div style="font-size:17px;font-weight:800;font-family:var(--mono)">${v}</div><div style="font-size:10px;color:var(--muted);margin-top:2px">${e} ${l}</div></div>`).join('')}
+        </div>
+      </div>
+      <div style="background:var(--surface2);border-top:1px solid var(--border);padding:9px 22px;display:flex;align-items:center;gap:9px;flex-wrap:wrap">
+        <span style="font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em">Specialization:</span>
+        ${prof.specialization.split(', ').map(s=>`<span style="padding:3px 9px;background:rgba(59,130,246,.12);color:var(--primary);border-radius:5px;font-size:11px;font-weight:600">${s}</span>`).join('')}
+        ${prof.awards.length?`<span style="margin-left:auto;font-size:11px;color:var(--gold)">🏆 ${prof.awards[0]}</span>`:''}
+      </div>
+    </div>
+    <div style="display:flex;gap:4px;overflow-x:auto;margin-bottom:16px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:5px;width:fit-content">
+      ${[['overview','📊 Overview'],['profile','👤 My Profile'],['attendance','✅ Attendance'],['od','🏅 OD'],['marks','📝 Marks'],['reports','📈 Reports']].map(([t,l])=>`<button class="tab-btn${FAC_TAB===t?' active':''}" onclick="setFacTab('${t}',this)" style="font-size:12px">${l}</button>`).join('')}
+    </div>
+    <div id="facTabContent"></div>
+  </div>`;
+  renderFacTabContent();
+}
+
+function setFacTab(tab,btn){FAC_TAB=tab;document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');renderFacTabContent();}
+function renderFacTabContent(){const el=document.getElementById('facTabContent');if(!el)return;destroyCharts();const m={overview:renderFacOverview,profile:renderFacProfile,attendance:renderFacAttendance,od:renderFacOD,marks:renderFacMarks,reports:renderFacReports};if(m[FAC_TAB])m[FAC_TAB](el);}
+
+function renderFacOverview(el){
+  const myCourses=COURSES.filter(c=>c.faculty===CUR_USER.name);
+  el.innerHTML=`
+  <div class="stat-grid g4">
+    <div class="stat-card sc-blue"><div class="sc-icon">📚</div><div class="sc-val">${myCourses.length}</div><div class="sc-label">My Courses</div></div>
+    <div class="stat-card sc-green"><div class="sc-icon">👥</div><div class="sc-val">${myCourses.reduce((a,c)=>a+c.enrolled,0)}</div><div class="sc-label">Total Students</div></div>
+    <div class="stat-card sc-gold"><div class="sc-icon">⏳</div><div class="sc-val">${OD_REQUESTS.filter(o=>o.status==='Pending').length}</div><div class="sc-label">OD Pending</div></div>
+    <div class="stat-card sc-purple"><div class="sc-icon">✅</div><div class="sc-val">${OD_REQUESTS.filter(o=>o.status==='Approved').length}</div><div class="sc-label">OD Approved</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">📚 My Courses</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
+      ${myCourses.map(c=>{const ad=FAC_ATT_DATA[c.id];const avg=ad?Math.round(ad.reduce((s,x)=>{const v=Object.values(x.dates);return s+(v.filter(z=>z==='P'||z==='OD').length/v.length)*100;},0)/ad.length):0;return `<div style="background:var(--surface2);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:12px;padding:16px;cursor:pointer;transition:all .15s" onmouseenter="this.style.transform='translateY(-2px)'" onmouseleave="this.style.transform=''" onclick="FAC_ACTIVE_COURSE='${c.id}';setFacTab('attendance',null);document.querySelectorAll('.tab-btn')[2].classList.add('active')"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><div><div style="font-size:11px;font-weight:800;color:var(--primary);font-family:var(--mono)">${c.id}</div><div style="font-size:13px;font-weight:700;margin-top:2px;line-height:1.3">${c.name}</div></div><span style="padding:2px 7px;border-radius:5px;font-size:10px;font-weight:700;background:rgba(59,130,246,.12);color:var(--primary);height:fit-content">${c.dept}</span></div><div style="display:flex;gap:12px;font-size:11px;color:var(--muted);margin-bottom:10px"><span>👥 ${c.enrolled}</span><span>🕐 ${c.schedule}</span><span>📝 ${c.credits} cr</span></div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><span style="color:var(--muted)">Avg attendance</span><span style="font-weight:800;color:${attColor(avg)}">${avg}%</span></div><div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden"><div style="height:100%;width:${avg}%;background:${attColor(avg)};border-radius:3px"></div></div><div style="margin-top:8px;font-size:11px;color:var(--primary);font-weight:600">Click → Mark attendance</div></div>`;}).join('')}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">🗓️ Today's Schedule — ${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'short'})}</div>
+    <div class="tt-scroll">
+      ${TIMETABLE.map(s=>s.type==='break'?`<div class="tt-slot break">☕<div style="font-size:9px;color:var(--gold);margin-top:2px">Break</div></div>`:`<div class="tt-slot" style="cursor:pointer;border-left:3px solid var(--primary)" onclick="FAC_ACTIVE_COURSE='${s.code}';setFacTab('attendance',null);document.querySelectorAll('.tab-btn')[2].classList.add('active')"><div class="tt-time">${s.time}</div><div class="tt-code">${s.code}</div><div style="font-size:10px;color:var(--green);font-weight:700;margin-top:2px">Mark Att →</div></div>`).join('')}
+    </div>
+  </div>
+  ${OD_REQUESTS.filter(o=>o.status==='Pending').length?`<div class="card"><div class="card-title">⏳ Pending OD Approvals</div>${OD_REQUESTS.filter(o=>o.status==='Pending').map(o=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:10px"><div style="width:36px;height:36px;border-radius:9px;background:rgba(245,158,11,.15);display:flex;align-items:center;justify-content:center;font-size:15px">🏅</div><div><div style="font-size:13px;font-weight:700">${o.name} <span style="font-size:11px;color:var(--muted)">${o.student}</span></div><div style="font-size:11px;color:var(--muted)">${o.course} · ${o.date} · ${o.reason}</div></div></div><div style="display:flex;gap:6px"><button class="btn btn-sm" style="background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.3)" onclick="approveOD('${o.id}')">✓ Approve</button><button class="btn btn-danger btn-sm" onclick="rejectOD('${o.id}')">✕ Reject</button></div></div>`).join('')}</div>`:''}`;
+}
+
+function renderFacProfile(el){
+  const p=FACULTY_PROFILES['F001'];
+  el.innerHTML=`
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+    <div class="card" style="margin-bottom:0">
+      <div class="card-title">👤 Personal Information</div>
+      ${[['Full Name',p.name],['Gender',p.gender],['Employee ID',p.id],['Designation',p.designation],['Department',p.dept],['Email',p.email],['Phone',p.phone],['Date of Joining',p.joining],['Experience',p.experience+' years'],['Status',p.status]].map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(30,45,69,.4);font-size:13px"><span style="color:var(--muted);font-weight:600">${k}</span><span style="font-weight:700;text-align:right;max-width:220px;word-break:break-word">${v}</span></div>`).join('')}
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:14px" onclick="openEditProfile()">✎ Edit Profile</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">🎓 Academic Profile</div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:5px">Qualifications</div>
+        <div style="font-size:13px;margin-bottom:14px;line-height:1.6">${p.qualifications}</div>
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6px">Specialization</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px">${p.specialization.split(', ').map(s=>`<span style="padding:4px 10px;background:rgba(59,130,246,.12);color:var(--primary);border-radius:6px;font-size:12px;font-weight:600">${s}</span>`).join('')}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">${[['📄',p.publications,'Publications'],['🛠️',p.workshops,'Workshops'],['📚',p.courses.length,'Courses']].map(([e,v,l])=>`<div style="background:var(--surface2);border-radius:9px;padding:11px;text-align:center"><div style="font-size:18px">${e}</div><div style="font-size:18px;font-weight:800;font-family:var(--mono);color:var(--primary);margin-top:2px">${v}</div><div style="font-size:10px;color:var(--muted)">${l}</div></div>`).join('')}</div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">🏆 Awards & Recognition</div>
+        ${p.awards.length?p.awards.map(a=>`<div style="display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--border)"><div style="width:28px;height:28px;border-radius:7px;background:rgba(245,158,11,.15);display:flex;align-items:center;justify-content:center;font-size:13px">🥇</div><div style="font-size:13px;font-weight:700">${a}</div></div>`).join(''):`<div style="text-align:center;padding:18px;color:var(--muted);font-size:13px">No awards recorded</div>`}
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">📚 Assigned Courses</div>
+        ${COURSES.filter(c=>c.faculty===CUR_USER.name).map(c=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px"><div><span style="font-family:var(--mono);font-size:11px;color:var(--primary);font-weight:700">${c.id}</span><span style="font-weight:600;margin-left:8px">${c.name}</span></div><span style="color:var(--muted)">${c.enrolled} students</span></div>`).join('')||'<div style="text-align:center;padding:14px;color:var(--muted);font-size:13px">No courses assigned</div>'}
+      </div>
+    </div>
+  </div>`;
+}
+function openEditProfile(){
+  const p=FACULTY_PROFILES['F001'];
+  openModal('Edit My Profile',`<div class="form-grid"><div class="field"><label>Full Name</label><input id="ep_name" value="${p.name}"/></div><div class="field"><label>Phone</label><input id="ep_phone" value="${p.phone}"/></div><div class="field"><label>Designation</label><input id="ep_desig" value="${p.designation}"/></div><div class="field"><label>Experience (years)</label><input id="ep_exp" type="number" value="${p.experience}"/></div><div class="field" style="grid-column:1/-1"><label>Specialization</label><input id="ep_spec" value="${p.specialization}"/></div><div class="field" style="grid-column:1/-1"><label>Qualifications</label><textarea id="ep_qual" rows="2">${p.qualifications}</textarea></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" onclick="saveProfile()">Save Changes</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div>`,520);
+}
+function saveProfile(){
+  const p=FACULTY_PROFILES['F001'];
+  p.name=document.getElementById('ep_name').value||p.name;p.phone=document.getElementById('ep_phone').value||p.phone;p.designation=document.getElementById('ep_desig').value||p.designation;p.experience=parseInt(document.getElementById('ep_exp').value)||p.experience;p.specialization=document.getElementById('ep_spec').value||p.specialization;p.qualifications=document.getElementById('ep_qual').value||p.qualifications;
+  closeModal();showToast('Profile updated!');renderFacultyDashboard(document.getElementById('contentArea'));
+}
+
+function renderFacAttendance(el){
+  const myCourses=COURSES.filter(c=>c.faculty===CUR_USER.name);
+  const attData=FAC_ATT_DATA[FAC_ACTIVE_COURSE]||[];
+  const dates=attData.length?Object.keys(attData[0].dates):[];
+  if(!Object.keys(TODAY_ATT).length)attData.forEach(s=>{TODAY_ATT[s.id]='P';});
+  el.innerHTML=`
+  <div class="card"><div class="card-title">📋 Select Course</div><div style="display:flex;gap:8px;flex-wrap:wrap">${myCourses.map(c=>`<button class="btn ${FAC_ACTIVE_COURSE===c.id?'btn-primary':'btn-ghost'}" onclick="FAC_ACTIVE_COURSE='${c.id}';TODAY_ATT={};renderFacTabContent()" style="font-size:12px">${c.id} · ${c.name}</button>`).join('')}</div></div>
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:10px">
+      <div><div style="font-size:14px;font-weight:800">✅ Mark Attendance — ${FAC_ACTIVE_COURSE}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}</div></div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="markAllAtt('P')">✓ All Present</button><button class="btn btn-ghost btn-sm" onclick="markAllAtt('A')">✕ All Absent</button><button class="btn btn-primary" onclick="saveAttendance()">💾 Save</button></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap">${[['P','Present','var(--green)','rgba(16,185,129,.12)'],['A','Absent','var(--red)','rgba(239,68,68,.12)'],['OD','On Duty','var(--primary)','rgba(59,130,246,.12)'],['M','Medical','var(--gold)','rgba(245,158,11,.12)']].map(([v,l,c,bg])=>`<div style="display:flex;align-items:center;gap:6px;font-size:12px"><div style="width:24px;height:24px;border-radius:6px;background:${bg};color:${c};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800">${v}</div><span style="color:var(--muted)">${l}</span></div>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">
+      ${attData.map(s=>{const vals=Object.values(s.dates),pres=vals.filter(v=>v==='P'||v==='OD').length,pct=Math.round((pres/vals.length)*100),cur=TODAY_ATT[s.id]||'P';
+      return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:13px" id="attCard_${s.id}"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px"><div style="display:flex;align-items:center;gap:8px"><div style="width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800">${s.name.split(' ').map(w=>w[0]).join('')}</div><div><div style="font-size:12px;font-weight:700">${s.name}</div><div style="font-size:10px;color:var(--muted)">${s.id} · ${pct}%</div></div></div><span style="font-size:12px;font-weight:800;color:${attColor(pct)};font-family:var(--mono)">${pct}%</span></div><div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px">${[['P','✓','var(--green)','rgba(16,185,129,.12)'],['A','✕','var(--red)','rgba(239,68,68,.12)'],['OD','🏅','var(--primary)','rgba(59,130,246,.12)'],['M','💊','var(--gold)','rgba(245,158,11,.12)']].map(([v,ic,c,bg])=>`<button id="attBtn_${s.id}_${v}" onclick="setStudAtt('${s.id}','${v}')" style="padding:7px 3px;border-radius:7px;border:2px solid ${cur===v?c:'var(--border)'};background:${cur===v?bg:'var(--surface)'};color:${cur===v?c:'var(--muted)'};cursor:pointer;font-family:var(--font);font-size:13px;transition:all .12s;text-align:center"><div>${ic}</div><div style="font-size:9px;font-weight:700;margin-top:1px">${v}</div></button>`).join('')}</div></div>`;}).join('')}
+    </div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-header"><div class="table-title">📅 Attendance Register — ${FAC_ACTIVE_COURSE}</div><button class="btn btn-ghost btn-sm" onclick="exportAtt()">⬇ Export</button></div>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th style="min-width:150px;position:sticky;left:0;background:var(--surface2)">Student</th>${dates.map(d=>`<th style="text-align:center;font-size:10px;min-width:70px">${d.slice(5)}</th>`).join('')}<th style="text-align:center">P</th><th style="text-align:center">A</th><th style="text-align:center">OD</th><th>%</th></tr></thead>
+      <tbody>${attData.map(s=>{const vals=Object.values(s.dates),p=vals.filter(v=>v==='P').length,a=vals.filter(v=>v==='A').length,o=vals.filter(v=>v==='OD').length,pct=Math.round(((p+o)/vals.length)*100);return `<tr><td style="font-weight:700;font-size:12px;position:sticky;left:0;background:var(--surface)">${s.name}</td>${dates.map(d=>{const v=s.dates[d]||'—';const c=v==='P'?'var(--green)':v==='A'?'var(--red)':v==='OD'?'var(--primary)':v==='M'?'var(--gold)':'var(--muted)';return `<td style="text-align:center"><span style="display:inline-block;width:24px;height:24px;border-radius:6px;background:${c}20;color:${c};font-size:10px;font-weight:800;line-height:24px">${v}</span></td>`;}).join('')}<td style="text-align:center;font-weight:700;color:var(--green)">${p}</td><td style="text-align:center;font-weight:700;color:var(--red)">${a}</td><td style="text-align:center;font-weight:700;color:var(--primary)">${o}</td><td style="font-weight:800;font-family:var(--mono);color:${attColor(pct)}">${pct}%</td></tr>`;}).join('')}</tbody>
+    </table></div>
+  </div>`;
+}
+function setStudAtt(sid,val){TODAY_ATT[sid]=val;[['P','var(--green)','rgba(16,185,129,.12)'],['A','var(--red)','rgba(239,68,68,.12)'],['OD','var(--primary)','rgba(59,130,246,.12)'],['M','var(--gold)','rgba(245,158,11,.12)']].forEach(([v,c,bg])=>{const btn=document.getElementById(`attBtn_${sid}_${v}`);if(!btn)return;const isActive=v===val;btn.style.border=`2px solid ${isActive?c:'var(--border)'}`;btn.style.background=isActive?bg:'var(--surface)';btn.style.color=isActive?c:'var(--muted)';});}
+function markAllAtt(val){(FAC_ATT_DATA[FAC_ACTIVE_COURSE]||[]).forEach(s=>{TODAY_ATT[s.id]=val;setStudAtt(s.id,val);});}
+function saveAttendance(){const tod=new Date().toISOString().split('T')[0];(FAC_ATT_DATA[FAC_ACTIVE_COURSE]||[]).forEach(s=>{s.dates[tod]=TODAY_ATT[s.id]||'P';});TODAY_ATT={};showToast(`Attendance saved for ${FAC_ACTIVE_COURSE}!`);renderFacTabContent();}
+function exportAtt(){const d=FAC_ATT_DATA[FAC_ACTIVE_COURSE]||[];if(!d.length)return;const dates=Object.keys(d[0].dates);let csv='ID,Name,'+dates.join(',')+',P,A,OD,%\n';d.forEach(s=>{const v=Object.values(s.dates),p=v.filter(x=>x==='P').length,a=v.filter(x=>x==='A').length,o=v.filter(x=>x==='OD').length;csv+=`${s.id},${s.name},${v.join(',')},${p},${a},${o},${Math.round(((p+o)/v.length)*100)}%\n`;});const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=`att_${FAC_ACTIVE_COURSE}_${new Date().toISOString().split('T')[0]}.csv`;a.click();showToast('Exported!');}
+
+function renderFacOD(el){
+  el.innerHTML=`
+  <div class="stat-grid g3" style="margin-bottom:14px">
+    <div class="card" style="margin-bottom:0"><div style="font-size:26px;font-weight:800;font-family:var(--mono);color:var(--gold)">${OD_REQUESTS.filter(o=>o.status==='Pending').length}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">⏳ Pending</div></div>
+    <div class="card" style="margin-bottom:0"><div style="font-size:26px;font-weight:800;font-family:var(--mono);color:var(--green)">${OD_REQUESTS.filter(o=>o.status==='Approved').length}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">✅ Approved</div></div>
+    <div class="card" style="margin-bottom:0"><div style="font-size:26px;font-weight:800;font-family:var(--mono);color:var(--red)">${OD_REQUESTS.filter(o=>o.status==='Rejected').length}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">✕ Rejected</div></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><div class="card-title" style="margin-bottom:0">🏅 OD Requests</div><button class="btn btn-primary" onclick="openAddOD()">+ New OD</button></div>
+    ${OD_REQUESTS.map(o=>`<div style="background:var(--surface2);border:1px solid var(--border);border-left:4px solid ${o.status==='Approved'?'var(--green)':o.status==='Rejected'?'var(--red)':'var(--gold)'};border-radius:12px;padding:14px;margin-bottom:10px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap"><div style="display:flex;gap:12px;align-items:flex-start"><div style="width:38px;height:38px;border-radius:10px;background:${o.status==='Approved'?'rgba(16,185,129,.15)':o.status==='Rejected'?'rgba(239,68,68,.15)':'rgba(245,158,11,.15)'};display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${o.status==='Approved'?'✅':o.status==='Rejected'?'✕':'⏳'}</div><div><div style="font-size:14px;font-weight:800">${o.name} <span style="font-size:11px;color:var(--muted);font-weight:400">(${o.student})</span></div><div style="font-size:12px;color:var(--muted);margin-top:3px">📚 ${o.course} · 📅 ${o.date} · 📄 ${o.proof}</div><div style="font-size:12px;margin-top:4px">Reason: <strong>${o.reason}</strong></div></div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px"><span style="padding:3px 10px;border-radius:5px;font-size:11px;font-weight:700;background:${o.status==='Approved'?'rgba(16,185,129,.15)':o.status==='Rejected'?'rgba(239,68,68,.15)':'rgba(245,158,11,.15)'};color:${o.status==='Approved'?'var(--green)':o.status==='Rejected'?'var(--red)':'var(--gold)'}">${o.status}</span>${o.status==='Pending'?`<div style="display:flex;gap:6px"><button class="btn btn-sm" style="background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.3)" onclick="approveOD('${o.id}')">✓ Approve</button><button class="btn btn-danger btn-sm" onclick="rejectOD('${o.id}')">✕ Reject</button></div>`:''}</div></div></div>`).join('')}
+  </div>`;
+}
+function approveOD(id){const o=OD_REQUESTS.find(x=>x.id===id);if(!o)return;o.status='Approved';const d=FAC_ATT_DATA[o.course];if(d){const s=d.find(x=>x.id===o.student);if(s)s.dates[o.date]='OD';}showToast(`OD approved for ${o.name}!`);renderFacTabContent();}
+function rejectOD(id){const o=OD_REQUESTS.find(x=>x.id===id);if(!o)return;o.status='Rejected';showToast(`OD rejected for ${o.name}`,'error');renderFacTabContent();}
+function openAddOD(){openModal('Add OD Request',`<div class="form-grid"><div class="field"><label>Student *</label><select id="od_stu">${STUDENTS.map(s=>`<option value="${s.id}">${s.id} — ${s.name}</option>`).join('')}</select></div><div class="field"><label>Course *</label><select id="od_course">${COURSES.filter(c=>c.faculty===CUR_USER.name).map(c=>`<option value="${c.id}">${c.id} — ${c.name}</option>`).join('')}</select></div><div class="field"><label>Date *</label><input id="od_date" type="date" value="${new Date().toISOString().split('T')[0]}"/></div><div class="field"><label>Proof</label><input id="od_proof" placeholder="Certificate / Letter"/></div><div class="field" style="grid-column:1/-1"><label>Reason *</label><input id="od_reason" placeholder="e.g. Inter-college event"/></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" onclick="saveOD()">Submit</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div>`,480);}
+function saveOD(){const sid=document.getElementById('od_stu').value,stu=STUDENTS.find(s=>s.id===sid),reason=document.getElementById('od_reason').value.trim();if(!reason){showToast('Reason required','error');return;}OD_REQUESTS.unshift({id:'OD'+Date.now(),student:sid,name:stu?.name||'—',course:document.getElementById('od_course').value,date:document.getElementById('od_date').value,reason,proof:document.getElementById('od_proof').value||'—',status:'Pending'});closeModal();showToast('OD added!');renderFacTabContent();}
+
+function renderFacMarks(el){
+  const myCourses=COURSES.filter(c=>c.faculty===CUR_USER.name);
+  const marksData=FAC_MARKS_DATA[FAC_ACTIVE_MARKS_COURSE]||[];
+  el.innerHTML=`
+  <div class="card"><div class="card-title">📝 Select Course</div><div style="display:flex;gap:8px;flex-wrap:wrap">${myCourses.map(c=>`<button class="btn ${FAC_ACTIVE_MARKS_COURSE===c.id?'btn-primary':'btn-ghost'}" onclick="FAC_ACTIVE_MARKS_COURSE='${c.id}';renderFacTabContent()" style="font-size:12px">${c.id} · ${c.name}</button>`).join('')}</div></div>
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+      <div><div style="font-size:14px;font-weight:800">📊 Marks Entry — ${FAC_ACTIVE_MARKS_COURSE}</div><div style="font-size:12px;color:var(--muted);margin-top:2px">Edit values · Tab between cells · Save when done</div></div>
+      <button class="btn btn-primary" onclick="saveAllMarks()">💾 Save All Marks</button>
+    </div>
+    <div style="overflow-x:auto"><table>
+      <thead>
+        <tr><th style="min-width:150px">Student</th><th style="background:rgba(59,130,246,.12);text-align:center;color:var(--primary)" colspan="3">📋 CIA Exams · max 50</th><th style="background:rgba(16,185,129,.12);text-align:center;color:var(--green)" colspan="2">📁 Assignments · max 20</th><th style="background:rgba(139,92,246,.12);text-align:center;color:var(--accent)" colspan="2">❓ Quiz · max 10</th><th style="text-align:center">Total</th><th style="text-align:center">%</th><th style="text-align:center">Grade</th></tr>
+        <tr style="font-size:10px"><th></th><th style="background:rgba(59,130,246,.06);text-align:center">CIA-1</th><th style="background:rgba(59,130,246,.06);text-align:center">CIA-2</th><th style="background:rgba(59,130,246,.06);text-align:center">CIA-3</th><th style="background:rgba(16,185,129,.06);text-align:center">Asn-1</th><th style="background:rgba(16,185,129,.06);text-align:center">Asn-2</th><th style="background:rgba(139,92,246,.06);text-align:center">Qz-1</th><th style="background:rgba(139,92,246,.06);text-align:center">Qz-2</th><th></th><th></th><th></th></tr>
+      </thead>
+      <tbody>
+        ${marksData.map(s=>{
+          const t=s.CIA1+s.CIA2+s.CIA3+s.assign1+s.assign2+s.quiz1+s.quiz2,mxT=50*3+20*2+10*2,pv=Math.round((t/mxT)*100),gr=pv>=90?'O':pv>=80?'A+':pv>=70?'A':pv>=60?'B+':pv>=50?'B':'F',gc=gr==='F'?'var(--red)':pv>=80?'var(--green)':pv>=60?'var(--gold)':'var(--primary)';
+          const mk=(f,v,mx,bg)=>`<td style="background:${bg};padding:5px 4px;text-align:center"><input type="number" value="${v}" min="0" max="${mx}" id="mk_${s.id}_${f}" style="width:42px;padding:5px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--mono);font-size:12px;text-align:center;outline:none" oninput="recalcRow('${s.id}')" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='var(--border)'"/></td>`;
+          return `<tr id="markRow_${s.id}"><td><div style="font-size:12px;font-weight:700">${s.name}</div><div style="font-size:10px;color:var(--muted)">${s.id}</div></td>${mk('CIA1',s.CIA1,50,'rgba(59,130,246,.04)')}${mk('CIA2',s.CIA2,50,'rgba(59,130,246,.04)')}${mk('CIA3',s.CIA3,50,'rgba(59,130,246,.04)')}${mk('assign1',s.assign1,20,'rgba(16,185,129,.04)')}${mk('assign2',s.assign2,20,'rgba(16,185,129,.04)')}${mk('quiz1',s.quiz1,10,'rgba(139,92,246,.04)')}${mk('quiz2',s.quiz2,10,'rgba(139,92,246,.04)')}<td style="text-align:center;font-weight:800;font-family:var(--mono)" id="totalCell_${s.id}">${t}</td><td style="text-align:center;font-weight:800;font-family:var(--mono);color:${attColor(pv)}" id="pctCell_${s.id}">${pv}%</td><td style="text-align:center"><span id="gradeCell_${s.id}" style="padding:3px 8px;border-radius:5px;font-size:12px;font-weight:800;background:${gc}20;color:${gc}">${gr}</span></td></tr>`;
+        }).join('')}
+      </tbody>
+    </table></div>
+    ${(()=>{if(!marksData.length)return '';const tots=marksData.map(s=>{const t=s.CIA1+s.CIA2+s.CIA3+s.assign1+s.assign2+s.quiz1+s.quiz2;return Math.round((t/(50*3+20*2+10*2))*100);});const avg=Math.round(tots.reduce((a,b)=>a+b,0)/tots.length);return `<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap">${[['Class Avg',avg+'%','var(--primary)'],['Passing (≥50%)',tots.filter(t=>t>=50).length+'/'+tots.length,'var(--green)'],['O Grade',tots.filter(t=>t>=90).length,'var(--gold)'],['Failing',tots.filter(t=>t<50).length,'var(--red)']].map(([l,v,c])=>`<div style="background:var(--surface2);border-radius:9px;padding:11px 16px"><div style="font-size:20px;font-weight:800;font-family:var(--mono);color:${c}">${v}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">${l}</div></div>`).join('')}</div>`;})()}
+  </div>`;
+}
+function recalcRow(sid){const fs=['CIA1','CIA2','CIA3','assign1','assign2','quiz1','quiz2'],mx={CIA1:50,CIA2:50,CIA3:50,assign1:20,assign2:20,quiz1:10,quiz2:10};let t=0;fs.forEach(f=>{const i=document.getElementById(`mk_${sid}_${f}`);if(i){let v=parseFloat(i.value)||0;if(v>mx[f]){v=mx[f];i.value=v;}t+=v;}});const p=Math.round((t/(50*3+20*2+10*2))*100),gr=p>=90?'O':p>=80?'A+':p>=70?'A':p>=60?'B+':p>=50?'B':'F',gc=gr==='F'?'var(--red)':p>=80?'var(--green)':p>=60?'var(--gold)':'var(--primary)';const tc=document.getElementById(`totalCell_${sid}`),pc=document.getElementById(`pctCell_${sid}`),grc=document.getElementById(`gradeCell_${sid}`);if(tc)tc.textContent=t;if(pc){pc.textContent=p+'%';pc.style.color=attColor(p);}if(grc){grc.textContent=gr;grc.style.color=gc;grc.style.background=gc+'20';};}
+function saveAllMarks(){const d=FAC_MARKS_DATA[FAC_ACTIVE_MARKS_COURSE]||[],fs=['CIA1','CIA2','CIA3','assign1','assign2','quiz1','quiz2'];d.forEach(s=>{fs.forEach(f=>{const i=document.getElementById(`mk_${s.id}_${f}`);if(i)s[f]=parseFloat(i.value)||0;});});showToast(`Marks saved for ${FAC_ACTIVE_MARKS_COURSE}!`);}
+
+function renderFacReports(el){
+  el.innerHTML=`
+  <div class="stat-grid g2" style="margin-bottom:14px">
+    <div class="card" style="margin-bottom:0"><div class="card-title">📊 Attendance — CS401</div><div style="position:relative;height:200px"><canvas id="facAttChart"></canvas></div><div style="display:flex;gap:10px;margin-top:8px;font-size:11px">${[['#1D9E75','Good ≥75%'],['#F9A825','Average'],['#C62828','Poor <50%']].map(([c,l])=>`<span style="display:flex;align-items:center;gap:4px"><span style="width:9px;height:9px;border-radius:50%;background:${c};display:inline-block"></span>${l}</span>`).join('')}</div></div>
+    <div class="card" style="margin-bottom:0"><div class="card-title">📈 Marks Comparison — CS401</div><div style="position:relative;height:200px"><canvas id="facMarksChart"></canvas></div></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-header"><div class="table-title">📋 Full Performance Report — CS401</div><button class="btn btn-ghost btn-sm" onclick="exportReport()">⬇ Export CSV</button></div>
+    <div style="overflow-x:auto"><table>
+      <thead><tr><th>Student</th><th>Att%</th><th>CIA-1</th><th>CIA-2</th><th>CIA-3</th><th>CIA Avg</th><th>Asn Avg</th><th>Quiz Avg</th><th>Total</th><th>%</th><th>Grade</th></tr></thead>
+      <tbody>${STUDENTS.map(s=>{const ad=FAC_ATT_DATA['CS401']?.find(x=>x.id===s.id),md=FAC_MARKS_DATA['CS401']?.find(x=>x.id===s.id);if(!ad||!md)return '';const av=Object.values(ad.dates),att=Math.round((av.filter(v=>v==='P'||v==='OD').length/av.length)*100),cA=((md.CIA1+md.CIA2+md.CIA3)/3).toFixed(1),aA=((md.assign1+md.assign2)/2).toFixed(1),qA=((md.quiz1+md.quiz2)/2).toFixed(1),total=md.CIA1+md.CIA2+md.CIA3+md.assign1+md.assign2+md.quiz1+md.quiz2,ov=Math.round((total/(50*3+20*2+10*2))*100),gr=ov>=90?'O':ov>=80?'A+':ov>=70?'A':ov>=60?'B+':ov>=50?'B':'F',gc=gr==='F'?'b-red':ov>=80?'b-green':ov>=60?'b-gold':'b-blue';return `<tr><td class="fw6" style="font-size:12px">${s.name}</td><td style="font-weight:700;color:${attColor(att)};font-family:var(--mono)">${att}%</td><td class="mono">${md.CIA1}</td><td class="mono">${md.CIA2}</td><td class="mono">${md.CIA3}</td><td class="mono" style="color:var(--primary)">${cA}</td><td class="mono" style="color:var(--green)">${aA}</td><td class="mono" style="color:var(--accent)">${qA}</td><td class="mono" style="font-weight:700">${total}</td><td style="font-weight:800;font-family:var(--mono);color:${ov>=75?'var(--green)':ov>=50?'var(--gold)':'var(--red)'}">${ov}%</td><td>${badge(gr,gc)}</td></tr>`;}).join('')}</tbody>
+    </table></div>
+  </div>`;
+  setTimeout(()=>{
+    const ac=document.getElementById('facAttChart'),ad=FAC_ATT_DATA['CS401']||[];
+    if(ac&&ad.length){const vals=ad.map(s=>{const v=Object.values(s.dates);return Math.round((v.filter(x=>x==='P'||x==='OD').length/v.length)*100);});chartInstances.fA=new Chart(ac,{type:'bar',data:{labels:ad.map(s=>s.name.split(' ')[0]),datasets:[{data:vals,backgroundColor:vals.map(v=>v>=75?'#1D9E75':v>=51?'#F9A825':'#C62828'),borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}});}
+    const mc=document.getElementById('facMarksChart'),md=FAC_MARKS_DATA['CS401']||[];
+    if(mc&&md.length){chartInstances.fM=new Chart(mc,{type:'bar',data:{labels:md.map(s=>s.name.split(' ')[0]),datasets:[{label:'CIA Avg',data:md.map(s=>+((s.CIA1+s.CIA2+s.CIA3)/3).toFixed(1)),backgroundColor:'#378ADD',borderRadius:4},{label:'Assignments',data:md.map(s=>+((s.assign1+s.assign2)/2).toFixed(1)),backgroundColor:'#1D9E75',borderRadius:4},{label:'Quiz',data:md.map(s=>+((s.quiz1+s.quiz2)/2).toFixed(1)),backgroundColor:'#8b5cf6',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:10}}}},scales:{y:{beginAtZero:true},x:{grid:{display:false}}}}});}
+  },100);
+}
+function exportReport(){const md=FAC_MARKS_DATA['CS401']||[];let csv='Student,Att%,CIA1,CIA2,CIA3,Asn1,Asn2,Qz1,Qz2,Total,Overall%,Grade\n';STUDENTS.forEach(s=>{const ad=FAC_ATT_DATA['CS401']?.find(x=>x.id===s.id),m=md.find(x=>x.id===s.id);if(!ad||!m)return;const av=Object.values(ad.dates),att=Math.round((av.filter(v=>v==='P'||v==='OD').length/av.length)*100),t=m.CIA1+m.CIA2+m.CIA3+m.assign1+m.assign2+m.quiz1+m.quiz2,ov=Math.round((t/(50*3+20*2+10*2))*100),gr=ov>=90?'O':ov>=80?'A+':ov>=70?'A':ov>=60?'B+':ov>=50?'B':'F';csv+=`${s.name},${att}%,${m.CIA1},${m.CIA2},${m.CIA3},${m.assign1},${m.assign2},${m.quiz1},${m.quiz2},${t},${ov}%,${gr}\n`;});const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=`report_CS401_${new Date().toISOString().split('T')[0]}.csv`;a.click();showToast('Exported!');}
+
+function openAddFaculty(){openModal('Add New Faculty',`<div class="form-grid"><div class="field"><label>Full Name *</label><input id="ff_name" placeholder="Prof. Name"/></div><div class="field"><label>Faculty Code *</label><input id="ff_code" placeholder="F005"/></div><div class="field"><label>Department</label><select id="ff_dept"><option>CSE</option><option>ECE</option><option>ME</option><option>CE</option></select></div><div class="field"><label>Designation</label><input id="ff_desig" placeholder="Professor"/></div><div class="field"><label>Experience</label><input id="ff_exp" placeholder="5 yrs"/></div><div class="field"><label>Email</label><input id="ff_email" type="email" placeholder="name@college.edu"/></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" onclick="saveFaculty()">Add</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div>`,500);}
+function saveFaculty(){const name=document.getElementById('ff_name').value.trim(),code=document.getElementById('ff_code').value.trim();if(!name||!code){showToast('Fill required','error');return;}FACULTY.unshift({id:code,name,dept:document.getElementById('ff_dept').value,courses:0,exp:document.getElementById('ff_exp').value||'0 yrs',status:'Active'});FACULTY_PROFILES[code]={id:code,name,dept:document.getElementById('ff_dept').value,designation:document.getElementById('ff_desig').value||'Faculty',experience:parseInt(document.getElementById('ff_exp').value)||0,joining:new Date().toLocaleDateString('en-IN'),email:document.getElementById('ff_email').value||'—',phone:'—',specialization:'—',qualifications:'—',publications:0,workshops:0,awards:[],status:'Active',courses:[],gender:'—'};closeModal();showToast('Faculty added!');renderPage('faculty');}
+function editFacultyAdmin(id){const f=FACULTY.find(x=>x.id===id);if(!f)return;openModal('Edit Faculty',`<div class="form-grid"><div class="field"><label>Name</label><input id="ef_name" value="${f.name}"/></div><div class="field"><label>Experience</label><input id="ef_exp" value="${f.exp}"/></div><div class="field"><label>Status</label><select id="ef_status"><option${f.status==='Active'?' selected':''}>Active</option><option${f.status==='On Leave'?' selected':''}>On Leave</option><option${f.status==='Resigned'?' selected':''}>Resigned</option></select></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" onclick="updateFacultyAdmin('${id}')">Save</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div>`);}
+function updateFacultyAdmin(id){const f=FACULTY.find(x=>x.id===id);if(!f)return;f.name=document.getElementById('ef_name').value;f.exp=document.getElementById('ef_exp').value;f.status=document.getElementById('ef_status').value;if(FACULTY_PROFILES[id]){FACULTY_PROFILES[id].name=f.name;FACULTY_PROFILES[id].status=f.status;}closeModal();showToast('Updated!');renderPage('faculty');}
+function delFaculty(id){if(!confirm('Delete?'))return;const i=FACULTY.findIndex(x=>x.id===id);if(i>-1)FACULTY.splice(i,1);delete FACULTY_PROFILES[id];showToast('Deleted');renderPage('faculty');}
+
+
+
+// ═══════ COURSES ═══════
+function renderCourses(el){
+  el.innerHTML=`
+  <div class="stat-grid g4">
+    <div class="stat-card sc-blue"><div class="sc-val">${COURSES.length}</div><div class="sc-label">Active Courses</div></div>
+    <div class="stat-card sc-purple"><div class="sc-val">${COURSES.reduce((a,c)=>a+c.credits,0)}</div><div class="sc-label">Total Credits</div></div>
+    <div class="stat-card sc-green"><div class="sc-val">${COURSES.reduce((a,c)=>a+c.enrolled,0)}</div><div class="sc-label">Total Enrolled</div></div>
+    <div class="stat-card sc-gold"><div class="sc-val">4</div><div class="sc-label">Departments</div></div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-header"><div class="table-title">Course Catalog</div><button class="btn btn-primary" onclick="openAddCourse()">+ Add Course</button></div>
+    <table><thead><tr><th>Code</th><th>Course Name</th><th>Dept</th><th>Credits</th><th>Faculty</th><th>Enrolled</th><th>Schedule</th><th>Actions</th></tr></thead>
+    <tbody>${COURSES.map(c=>`<tr>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--primary);font-weight:700">${c.id}</td>
+      <td class="fw6">${c.name}</td><td>${badge(c.dept,'b-blue')}</td>
+      <td class="mono">${c.credits}</td>
+      <td style="font-size:12px;color:var(--muted)">${c.faculty}</td>
+      <td><span class="mono">${c.enrolled}</span><span class="cgpa-bar"><span class="cgpa-fill" style="width:${(c.enrolled/70)*100}%"></span></span></td>
+      <td style="font-size:12px;color:var(--muted)">${c.schedule}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="delCourse('${c.id}')">✕</button></td>
+    </tr>`).join('')}</tbody></table>
+  </div>`;
+}
+function openAddCourse(){openModal('Add Course',`<div class="form-grid"><div class="field"><label>Code *</label><input id="cc_code" placeholder="CS501"/></div><div class="field"><label>Course Name *</label><input id="cc_name" placeholder="Machine Learning"/></div><div class="field"><label>Department</label><select id="cc_dept"><option>CSE</option><option>ECE</option><option>ME</option><option>CE</option></select></div><div class="field"><label>Credits</label><select id="cc_cr">${[1,2,3,4,5].map(c=>`<option>${c}</option>`).join('')}</select></div><div class="field"><label>Faculty</label><select id="cc_fac">${FACULTY.map(f=>`<option>${f.name}</option>`).join('')}</select></div><div class="field"><label>Schedule</label><input id="cc_sch" placeholder="Mon/Wed 9–10:30"/></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" onclick="saveCourse()">Add</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div>`);}
+function saveCourse(){const code=document.getElementById('cc_code').value.trim(),name=document.getElementById('cc_name').value.trim();if(!code||!name){showToast('Fill required','error');return;}COURSES.unshift({id:code,name,dept:document.getElementById('cc_dept').value,credits:parseInt(document.getElementById('cc_cr').value),faculty:document.getElementById('cc_fac').value,enrolled:0,schedule:document.getElementById('cc_sch').value});closeModal();showToast('Course added!');renderPage('courses');}
+function delCourse(id){if(!confirm('Delete?'))return;const i=COURSES.findIndex(x=>x.id===id);if(i>-1)COURSES.splice(i,1);renderPage('courses');}
+
+// ═══════ HOSTEL ═══════
+function renderHostel(el){
+  const total=HOSTEL.reduce((a,r)=>a+r.cap,0),occ=HOSTEL.reduce((a,r)=>a+r.occ,0);
+  el.innerHTML=`
+  <div class="stat-grid g4">
+    <div class="stat-card sc-blue"><div class="sc-val">${total}</div><div class="sc-label">Total Beds</div></div>
+    <div class="stat-card sc-purple"><div class="sc-val">${occ}</div><div class="sc-label">Occupied</div></div>
+    <div class="stat-card sc-green"><div class="sc-val">${total-occ}</div><div class="sc-label">Available</div></div>
+    <div class="stat-card sc-gold"><div class="sc-val">3</div><div class="sc-label">Blocks (A/B/C)</div></div>
+  </div>
+  <div class="stat-grid g2">
+    <div class="table-wrap" style="margin-bottom:0">
+      <div class="table-header"><div class="table-title">Room Allocation</div><button class="btn btn-primary" onclick="openAddRoom()">+ Add Room</button></div>
+      <table><thead><tr><th>Room</th><th>Block</th><th>Type</th><th>Occ</th><th>Status</th></tr></thead>
+      <tbody>${HOSTEL.map(r=>`<tr>
+        <td style="font-family:var(--mono);font-weight:700">${r.room}</td>
+        <td>Block ${r.block}</td><td>${r.type}</td>
+        <td class="mono">${r.occ}/${r.cap}</td>
+        <td>${badge(r.occ>=r.cap?'Full':'Available',r.occ>=r.cap?'b-red':'b-green')}</td>
+      </tr>`).join('')}</tbody></table>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-title">🗺️ Room Map</div>
+        <div class="room-grid">
+          ${HOSTEL.map(r=>`<div class="room-card" style="border:1px solid ${r.occ>=r.cap?'var(--red)':'var(--green)'};border-left:3px solid ${r.occ>=r.cap?'var(--red)':'var(--green)'}">
+            <div style="font-family:var(--mono);font-weight:800;font-size:14px">${r.room}</div>
+            <div style="font-size:11px;color:var(--muted)">${r.type}</div>
+            <div style="font-size:12px;margin-top:6px;color:${r.occ>=r.cap?'var(--red)':'var(--green)'}">${r.occ}/${r.cap} beds</div>
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:0">
+        <div class="card-title">📊 Block Summary</div>
+        ${['A','B','C'].map(b=>{const rooms=HOSTEL.filter(r=>r.block===b),o=rooms.reduce((a,r)=>a+r.occ,0),c=rooms.reduce((a,r)=>a+r.cap,0);return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="font-weight:700">Block ${b}</span><span class="mono muted">${o}/${c}</span></div><div class="prog-bar"><div class="prog-fill" style="width:${Math.round((o/c)*100)}%;background:var(--primary)"></div></div></div>`}).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+function openAddRoom(){openModal('Add Hostel Room',`<div class="form-grid"><div class="field"><label>Room Number *</label><input id="rr_num" placeholder="A-205"/></div><div class="field"><label>Block</label><select id="rr_block"><option>A</option><option>B</option><option>C</option></select></div><div class="field"><label>Type</label><select id="rr_type"><option>Single</option><option>Double</option><option>Triple</option></select></div><div class="field"><label>Capacity</label><input id="rr_cap" type="number" value="2"/></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" onclick="saveRoom()">Add Room</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div>`);}
+function saveRoom(){const num=document.getElementById('rr_num').value.trim();if(!num){showToast('Room number required','error');return;}HOSTEL.push({room:num.toUpperCase(),block:document.getElementById('rr_block').value,type:document.getElementById('rr_type').value,occ:0,cap:parseInt(document.getElementById('rr_cap').value)||2});closeModal();showToast('Room added!');renderPage('hostel');}
+
+// ═══════ FEES ═══════
+function renderFees(el){
+  const data=CUR_ROLE==='student'?FEES.filter(f=>f.name==='Arjun Patel'):FEES;
+  const totalCollected=FEES.reduce((a,f)=>a+f.paid,0);
+  const totalDue=FEES.reduce((a,f)=>a+f.due,0);
+  el.innerHTML=`
+  ${CUR_ROLE!=='student'?`<div class="stat-grid g4">
+    <div class="stat-card sc-green"><div class="sc-val">₹${(totalCollected/100000).toFixed(1)}L</div><div class="sc-label">Total Collected</div></div>
+    <div class="stat-card sc-gold"><div class="sc-val">₹${(totalDue/100000).toFixed(1)}L</div><div class="sc-label">Total Due</div></div>
+    <div class="stat-card sc-blue"><div class="sc-val">${FEES.filter(f=>f.status==='Pending').length}</div><div class="sc-label">Pending</div></div>
+    <div class="stat-card sc-purple"><div class="sc-val">${FEES.filter(f=>f.status==='Overdue').length}</div><div class="sc-label">Overdue</div></div>
+  </div>`:''}
+  <div class="table-wrap">
+    <div class="table-header">
+      <div class="table-title">${CUR_ROLE==='student'?'My Fee Statement':'Fee Management'}</div>
+      ${CUR_ROLE!=='student'?`<button class="btn btn-primary" onclick="openAddFee()">+ Record Payment</button>`:''}
+    </div>
+    <table><thead><tr><th>Student</th><th>Tuition</th><th>Hostel</th><th>Misc</th><th>Paid (₹)</th><th>Due (₹)</th><th>Status</th><th>Due Date</th></tr></thead>
+    <tbody>${data.map(f=>`<tr>
+      <td class="fw6">${f.name}</td>
+      <td class="mono">${f.tut.toLocaleString()}</td>
+      <td class="mono">${f.hos.toLocaleString()}</td>
+      <td class="mono">${f.misc.toLocaleString()}</td>
+      <td class="mono" style="color:var(--green)">${f.paid.toLocaleString()}</td>
+      <td class="mono" style="color:${f.due>0?'var(--red)':'var(--muted)'}">${f.due>0?f.due.toLocaleString():'—'}</td>
+      <td>${feeBadge(f.status)}</td>
+      <td class="muted" style="font-size:12px">${f.dueDate}</td>
+    </tr>`).join('')}</tbody></table>
+  </div>`;
+}
+function openAddFee(){openModal('Record Payment',`<div class="form-grid"><div class="field"><label>Student *</label><select id="fp_stu">${STUDENTS.map(s=>`<option value="${s.id}">${s.id} — ${s.name}</option>`).join('')}</select></div><div class="field"><label>Amount (₹) *</label><input id="fp_amt" type="number" placeholder="132000"/></div><div class="field"><label>Type</label><select id="fp_type"><option>full</option><option>tuition</option><option>hostel</option><option>misc</option></select></div><div class="field"><label>Status</label><select id="fp_status"><option>Paid</option><option>Pending</option><option>Overdue</option></select></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" onclick="saveFee()">Record</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div>`);}
+function saveFee(){const amt=parseFloat(document.getElementById('fp_amt').value);if(!amt){showToast('Enter amount','error');return;}closeModal();showToast('Payment recorded!');renderPage('fees');}
+
+// ═══════ NOTICES ═══════
+function renderNotices(el){
+  el.innerHTML=`
+  <div class="table-wrap">
+    <div class="table-header"><div class="table-title">Notices & Announcements</div>
+    ${['admin','faculty'].includes(CUR_ROLE)?`<button class="btn btn-primary" onclick="openAddNotice()">+ Post Notice</button>`:''}
+    </div>
+    <table><thead><tr><th>Priority</th><th>Title</th><th>Date</th><th>For</th>${['admin','faculty'].includes(CUR_ROLE)?'<th>Actions</th>':''}</tr></thead>
+    <tbody>${NOTICES.map(n=>`<tr>
+      <td>${badge(n.priority,n.priority==='high'?'b-red':n.priority==='medium'?'b-gold':'b-blue')}</td>
+      <td class="fw6">${n.title}</td>
+      <td class="muted" style="font-size:12px">${n.date}</td>
+      <td>${badge(n.for,'b-blue')}</td>
+      ${['admin','faculty'].includes(CUR_ROLE)?`<td><button class="btn btn-danger btn-sm" onclick="delNotice(${n.id})">✕</button></td>`:''}
+    </tr>`).join('')}</tbody></table>
+  </div>`;
+}
+function openAddNotice(){openModal('Post Notice',`<div class="field"><label>Title *</label><input id="nn_title" placeholder="Notice heading"/></div><div class="field"><label>Body</label><textarea id="nn_body" rows="3" placeholder="Full notice content…"></textarea></div><div class="form-grid"><div class="field"><label>Priority</label><select id="nn_pri"><option>low</option><option>medium</option><option>high</option></select></div><div class="field"><label>For</label><select id="nn_for"><option>all</option><option>student</option><option>faculty</option><option>parent</option></select></div></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-primary" onclick="saveNotice()">Post</button><button class="btn btn-ghost" onclick="closeModal()">Cancel</button></div>`);}
+function saveNotice(){const title=document.getElementById('nn_title').value.trim();if(!title){showToast('Title required','error');return;}NOTICES.unshift({id:Date.now(),title,date:new Date().toLocaleDateString('en-IN'),priority:document.getElementById('nn_pri').value,for:document.getElementById('nn_for').value});closeModal();showToast('Notice posted!');renderPage('notices');}
+function delNotice(id){if(!confirm('Remove notice?'))return;const i=NOTICES.findIndex(x=>x.id===id);if(i>-1)NOTICES.splice(i,1);showToast('Removed');renderPage('notices');}
+
+// ═══════ STUDY BOT ═══════
+const SUBJECTS=[{id:'General',emoji:'🧠'},{id:'Mathematics',emoji:'📐'},{id:'Physics',emoji:'⚛️'},{id:'Chemistry',emoji:'🧪'},{id:'Biology',emoji:'🧬'},{id:'Computer Science',emoji:'💻'},{id:'History',emoji:'📜'},{id:'Economics',emoji:'📊'}];
+
+function renderStudyBot(el){
+  el.innerHTML=`
+  <div class="chat-wrap">
+    <div class="chat-left">
+      <div class="card" style="padding:12px;margin-bottom:0">
+        <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">Subject</div>
+        ${SUBJECTS.map(s=>`<button class="subj-btn${s.id===CUR_SUBJECT?' active':''}" onclick="setSubject('${s.id}',this)">${s.emoji} ${s.id}</button>`).join('')}
+      </div>
+      <div class="card" style="padding:12px;margin-bottom:0">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div><div style="font-size:12px;font-weight:700">Step-by-step</div><div style="font-size:11px;color:var(--muted)">Detailed mode</div></div>
+          <div class="toggle-track${STEP_BY_STEP?' on':''}" onclick="toggleStepMode(this)"><div class="toggle-thumb"></div></div>
+        </div>
+      </div>
+      <div class="card" style="padding:12px;flex:1;overflow:hidden;margin-bottom:0;display:flex;flex-direction:column">
+        <div style="font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">History</div>
+        <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-bottom:8px;font-size:12px" onclick="newChat()">+ New Chat</button>
+        <div id="chatHistory" style="overflow-y:auto;flex:1">
+          ${CHAT_SESSIONS.slice(0,8).map(s=>`<button class="subj-btn${CUR_SESSION===s.id?' active':''}" onclick="loadSession(${s.id})" title="${s.title}">${SUBJECTS.find(x=>x.id===s.subject)?.emoji||'🧠'} ${s.title}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="chat-area">
+      <div class="chat-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;border-radius:9px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);display:flex;align-items:center;justify-content:center;font-size:16px">${SUBJECTS.find(s=>s.id===CUR_SUBJECT)?.emoji||'🧠'}</div>
+          <div><div style="font-size:13px;font-weight:700">Claude AI Tutor</div><div style="font-size:11px;color:var(--primary)" id="subjLabel">${CUR_SUBJECT}</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--green);font-weight:700">
+          <div style="width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite"></div>Claude AI · Live
+        </div>
+      </div>
+      <div class="chat-msgs" id="chatMsgs"></div>
+      <div class="qp-row">
+        ${['Explain step by step','Give an example','What is the formula?','Why does this happen?','Summarise in 3 points','Practice problem'].map(p=>`<button class="qp-btn" onclick="quickSend('${p}')">${p}</button>`).join('')}
+      </div>
+      <div class="chat-input-area">
+        <div class="chat-input-box">
+          <textarea id="chatInput" rows="1" placeholder="Ask your ${CUR_SUBJECT} doubt… (Enter to send)"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"
+            oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,100)+'px'"></textarea>
+          <button class="icon-btn" onclick="toggleVoice()" id="voiceBtn" title="Voice input" style="width:30px;height:30px;font-size:14px">🎤</button>
+          <button class="send-btn" id="chatSendBtn" onclick="sendChat()" title="Send">↑</button>
+        </div>
+        <div style="font-size:10px;color:var(--muted);text-align:center;margin-top:5px">Powered by Claude AI · For learning only · Verify with your teacher</div>
+      </div>
+    </div>
+  </div>`;
+  if(!CHAT_HISTORY.length) addBotMsg(`Hi ${CUR_USER.name.split(' ')[0]}! 👋 I'm your AI study assistant.\n\nSelect a subject and ask your doubt — I'll explain clearly!`);
+  else renderChatHistory();
+}
+
+function setSubject(subj,btn){
+  CUR_SUBJECT=subj;
+  document.querySelectorAll('.subj-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const label=document.getElementById('subjLabel');
+  if(label) label.textContent=subj;
+}
+function toggleStepMode(track){STEP_BY_STEP=!STEP_BY_STEP;track.classList.toggle('on',STEP_BY_STEP);}
+function newChat(){CHAT_HISTORY=[];CUR_SESSION=null;document.getElementById('chatMsgs').innerHTML='';addBotMsg('New chat started! 🚀 Select a subject and ask your doubt.');}
+function loadSession(id){CUR_SESSION=id;}
+
+function renderChatHistory(){
+  const el=document.getElementById('chatMsgs');
+  if(!el)return;
+  el.innerHTML='';
+  CHAT_HISTORY.forEach(m=>{
+    if(m.role==='user') addUserMsgEl(m.content,el);
+    else addBotMsgEl(m.content,el);
+  });
+}
+
+function addBotMsg(text){
+  const el=document.getElementById('chatMsgs');
+  if(!el)return;
+  addBotMsgEl(text,el);
+  CHAT_HISTORY.push({role:'assistant',content:text});
+  el.scrollTop=el.scrollHeight;
+}
+
+function addBotMsgEl(text,el){
+  const d=document.createElement('div');
+  d.className='chat-msg';
+  d.innerHTML=`<div class="chat-av bot">🤖</div><div class="bubble bot">${formatChatText(text)}</div>`;
+  el.appendChild(d);
+}
+function addUserMsgEl(text,el){
+  const d=document.createElement('div');
+  d.className='chat-msg user';
+  d.innerHTML=`<div class="chat-av usr">${CUR_USER.av}</div><div class="bubble usr">${formatChatText(text)}</div>`;
+  el.appendChild(d);
+}
+
+function formatChatText(t){
+  return t
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/`(.*?)`/g,'<code style="background:rgba(0,0,0,.25);padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:.88em">$1</code>')
+    .replace(/^(\d+)\.\s(.+)$/gm,'<div style="display:flex;gap:7px;margin-top:5px"><span style="color:var(--primary);font-weight:700;min-width:14px">$1.</span><span>$2</span></div>')
+    .replace(/^[-•]\s(.+)$/gm,'<div style="display:flex;gap:6px;margin-top:4px"><span style="color:var(--accent)">▸</span><span>$1</span></div>')
+    .replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
+}
+
+async function sendChat(override){
+  const inputEl=document.getElementById('chatInput');
+  const text=(override||inputEl?.value||'').trim();
+  if(!text||CHAT_LOADING)return;
+  if(inputEl){inputEl.value='';inputEl.style.height='auto';}
+  CHAT_LOADING=true;
+  const sendBtn=document.getElementById('chatSendBtn');
+  if(sendBtn) sendBtn.disabled=true;
+
+  const el=document.getElementById('chatMsgs');
+  if(el){addUserMsgEl(text,el);el.scrollTop=el.scrollHeight;}
+  CHAT_HISTORY.push({role:'user',content:text});
+
+  if(!CUR_SESSION){
+    const session={id:Date.now(),title:text.slice(0,36),subject:CUR_SUBJECT};
+    CUR_SESSION=session.id;CHAT_SESSIONS.unshift(session);
+    const hist=document.getElementById('chatHistory');
+    if(hist){const btn=document.createElement('button');btn.className='subj-btn active';btn.textContent=session.title;hist.prepend(btn);}
+  }
+
+  const tyDiv=document.createElement('div');
+  tyDiv.className='chat-msg';tyDiv.id='typing-ind';
+  tyDiv.innerHTML=`<div class="chat-av bot">🤖</div><div class="bubble bot"><div class="typing-dots">${[0,1,2].map(i=>`<div class="typing-dot" style="animation:bounce .9s ease ${i*.15}s infinite"></div>`).join('')}</div></div>`;
+  if(el){el.appendChild(tyDiv);el.scrollTop=el.scrollHeight;}
+
+  const sys=`You are an expert AI study tutor for ${CUR_SUBJECT} students.${STEP_BY_STEP?'\nALWAYS explain step-by-step with numbered steps.':''}\nBe encouraging, clear and student-friendly. Show working for maths/science. End with a key takeaway.`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','anthropic-version':'2023-06-01','x-api-key':'YOUR_ANTHROPIC_API_KEY','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sys,messages:CHAT_HISTORY.slice(-12).filter(m=>typeof m.content==='string')})
+    });
+    const data=await res.json();
+    const reply=data.content?.[0]?.text||'Could not get response. Please add your Anthropic API key in the HTML code.';
+    document.getElementById('typing-ind')?.remove();
+    addBotMsg(reply);
+  }catch(e){
+    document.getElementById('typing-ind')?.remove();
+    addBotMsg('❌ Could not connect to Claude AI.\n\nTo enable real AI responses:\n1. Open this HTML file in a text editor\n2. Find `YOUR_ANTHROPIC_API_KEY`\n3. Replace with your actual Anthropic API key\n4. Save and refresh');
+  }
+  CHAT_LOADING=false;
+  if(sendBtn) sendBtn.disabled=false;
+}
+function quickSend(text){sendChat(text);}
+
+let recognition=null,isRec=false;
+function toggleVoice(){
+  const btn=document.getElementById('voiceBtn');
+  if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){alert('Voice not supported. Use Chrome.');return;}
+  if(isRec){recognition?.stop();isRec=false;if(btn)btn.style.color='var(--muted)';return;}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition=new SR();recognition.lang='en-IN';
+  recognition.onresult=e=>{const inp=document.getElementById('chatInput');if(inp)inp.value+=(inp.value?' ':'')+e.results[0][0].transcript;};
+  recognition.onend=()=>{isRec=false;if(btn)btn.style.color='var(--muted)';};
+  recognition.start();isRec=true;if(btn)btn.style.color='var(--red)';
+}
+
+// ═══════ MANAGE DATA ═══════
+let manageTab='students';
+function renderManage(el){
+  el.innerHTML=`
+  <div style="display:flex;gap:4px;margin-bottom:18px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:5px;width:fit-content">
+    ${['students','faculty','courses','hostel','fees','notices'].map(t=>`<button class="tab-btn${t===manageTab?' active':''}" onclick="setManageTab('${t}',this)">${t.charAt(0).toUpperCase()+t.slice(1)}</button>`).join('')}
+  </div>
+  <div class="card">
+    <div style="font-size:14px;font-weight:700;margin-bottom:4px">${manageTab.charAt(0).toUpperCase()+manageTab.slice(1)} Management</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:16px">Add, edit and delete records. Changes save to local state (connect Supabase for persistence).</div>
+    <div id="manageContent"></div>
+  </div>`;
+  renderManageTab();
+}
+function setManageTab(tab,btn){manageTab=tab;renderManage(document.getElementById('contentArea'));}
+function renderManageTab(){
+  const el=document.getElementById('manageContent');
+  if(!el)return;
+  if(manageTab==='students'){el.innerHTML=`<button class="btn btn-primary" onclick="openAddStudent()">+ Add Student</button><div style="margin-top:12px;font-size:13px;color:var(--muted)">${STUDENTS.length} students in database. Use Students page for full management.</div>`;}
+  else if(manageTab==='faculty'){el.innerHTML=`<button class="btn btn-primary" onclick="openAddFaculty()">+ Add Faculty</button><div style="margin-top:12px;font-size:13px;color:var(--muted)">${FACULTY.length} faculty members.</div>`;}
+  else if(manageTab==='courses'){el.innerHTML=`<button class="btn btn-primary" onclick="openAddCourse()">+ Add Course</button><div style="margin-top:12px;font-size:13px;color:var(--muted)">${COURSES.length} courses active.</div>`;}
+  else if(manageTab==='hostel'){el.innerHTML=`<button class="btn btn-primary" onclick="openAddRoom()">+ Add Room</button><div style="margin-top:12px;font-size:13px;color:var(--muted)">${HOSTEL.length} rooms configured.</div>`;}
+  else if(manageTab==='fees'){el.innerHTML=`<button class="btn btn-primary" onclick="openAddFee()">+ Record Payment</button><div style="margin-top:12px;font-size:13px;color:var(--muted)">${FEES.length} fee records.</div>`;}
+  else if(manageTab==='notices'){el.innerHTML=`<button class="btn btn-primary" onclick="openAddNotice()">+ Post Notice</button><div style="margin-top:12px;font-size:13px;color:var(--muted)">${NOTICES.length} active notices.</div>`;}
+}
+
+// ═══════ SETTINGS ═══════
+function renderSettings(el){
+  el.innerHTML=`
+  <div style="max-width:700px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div><div style="font-size:20px;font-weight:800">White-Label Settings</div><div style="font-size:13px;color:var(--muted);margin-top:4px">Customise this platform for your college</div></div>
+      <button class="btn btn-primary" onclick="saveSettings()">Save All Changes</button>
+    </div>
+
+    <div class="settings-section">
+      <h3>🏛️ College Identity</h3>
+      <div class="form-grid">
+        <div class="field"><label>College Name</label><input id="s_cname" value="${COLLEGE_NAME}"/></div>
+        <div class="field"><label>Tagline</label><input id="s_tag" value="${COLLEGE_TAGLINE}"/></div>
+        <div class="field" style="grid-column:1/-1"><label>Logo URL</label><input id="s_logo" value="${LOGO_URL}" placeholder="https://..."/></div>
+        <div class="field" style="grid-column:1/-1"><label>Login Banner URL</label><input id="s_banner" value="${LOGIN_BANNER}" placeholder="https://..."/></div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>🎨 Theme Colors</h3>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Changes preview instantly. Save to persist.</p>
+      <div class="form-grid">
+        <div class="field">
+          <label>Primary Color</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="color" id="s_primary" value="${CLR_PRIMARY}" oninput="previewColor('primary',this.value)" style="width:40px;height:36px;border-radius:8px;border:1px solid var(--border);padding:2px;cursor:pointer;background:var(--surface2)"/>
+            <input id="s_primary_hex" value="${CLR_PRIMARY}" oninput="document.getElementById('s_primary').value=this.value;previewColor('primary',this.value)" style="flex:1"/>
+          </div>
+          <div style="display:flex;gap:5px;margin-top:7px;flex-wrap:wrap">
+            ${['#3b82f6','#8b5cf6','#06b6d4','#10b981','#f59e0b','#ef4444','#ec4899','#6366f1','#14b8a6'].map(c=>`<div class="swatch${c===CLR_PRIMARY?' active':''}" style="background:${c}" onclick="pickColor('primary','${c}')"></div>`).join('')}
+          </div>
+        </div>
+        <div class="field">
+          <label>Accent Color</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="color" id="s_accent" value="${CLR_ACCENT}" oninput="previewColor('accent',this.value)" style="width:40px;height:36px;border-radius:8px;border:1px solid var(--border);padding:2px;cursor:pointer;background:var(--surface2)"/>
+            <input id="s_accent_hex" value="${CLR_ACCENT}" oninput="document.getElementById('s_accent').value=this.value;previewColor('accent',this.value)" style="flex:1"/>
+          </div>
+          <div style="display:flex;gap:5px;margin-top:7px;flex-wrap:wrap">
+            ${['#8b5cf6','#3b82f6','#ec4899','#a855f7','#06b6d4','#f97316','#10b981','#f59e0b','#ef4444'].map(c=>`<div class="swatch${c===CLR_ACCENT?' active':''}" style="background:${c}" onclick="pickColor('accent','${c}')"></div>`).join('')}
+          </div>
+        </div>
+        <div class="field">
+          <label>Background Color</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="color" id="s_bg" value="${CLR_BG}" oninput="previewColor('bg',this.value)" style="width:40px;height:36px;border-radius:8px;border:1px solid var(--border);padding:2px;cursor:pointer;background:var(--surface2)"/>
+            <input id="s_bg_hex" value="${CLR_BG}" style="flex:1"/>
+          </div>
+        </div>
+        <div class="field">
+          <label>Surface Color</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="color" id="s_surface" value="${CLR_SURFACE}" oninput="previewColor('surface',this.value)" style="width:40px;height:36px;border-radius:8px;border:1px solid var(--border);padding:2px;cursor:pointer;background:var(--surface2)"/>
+            <input id="s_surface_hex" value="${CLR_SURFACE}" style="flex:1"/>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px">PRESET THEMES</div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          ${[
+            {name:'Purple Teal',p:'#a05aff',a:'#1bcfb4',bg:'#0d0d1a',s:'#14142e'},
+            {name:'Forest',p:'#10b981',a:'#06b6d4',bg:'#0a1a12',s:'#0f2318'},
+            {name:'Crimson',p:'#ef4444',a:'#f97316',bg:'#1a0a0a',s:'#241212'},
+            {name:'Royal',p:'#6366f1',a:'#a855f7',bg:'#0d0a1e',s:'#130f28'},
+            {name:'Slate Light',p:'#3b82f6',a:'#6366f1',bg:'#f8fafc',s:'#ffffff'},
+            {name:'Warm Sand',p:'#f59e0b',a:'#ef4444',bg:'#1a1408',s:'#231c0c'},
+          ].map(t=>`<button class="preset-btn" onclick="applyPreset('${t.p}','${t.a}','${t.bg}','${t.s}')"><span style="display:flex;gap:3px"><span style="width:10px;height:10px;border-radius:50%;background:${t.p}"></span><span style="width:10px;height:10px;border-radius:50%;background:${t.a}"></span></span>${t.name}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>📧 Contact & Footer</h3>
+      <div class="form-grid">
+        <div class="field"><label>Contact Email</label><input id="s_email" placeholder="admin@college.edu"/></div>
+        <div class="field"><label>Phone</label><input id="s_phone" placeholder="+91 00000 00000"/></div>
+        <div class="field"><label>Website</label><input id="s_web" placeholder="https://college.edu"/></div>
+        <div class="field"><label>Address</label><input id="s_addr" placeholder="123 College Road, City"/></div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>🔑 Supabase Connection</h3>
+      <div class="form-grid">
+        <div class="field" style="grid-column:1/-1"><label>Supabase Project URL</label><input id="s_sburl" placeholder="https://xxxx.supabase.co"/></div>
+        <div class="field" style="grid-column:1/-1"><label>Supabase Anon Key</label><input id="s_sbkey" placeholder="eyJhbGci..." type="password"/></div>
+      </div>
+      <div style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:14px;font-size:13px;margin-top:8px">
+        <strong>How to connect real data:</strong><br>
+        1. Go to <a href="https://supabase.com" target="_blank" style="color:var(--primary)">supabase.com</a> → create project<br>
+        2. Run the SQL schema from <code>schema_v2.sql</code><br>
+        3. Paste your Project URL + Anon Key above<br>
+        4. Save → all data modules will load from Supabase live
+      </div>
+    </div>
+  </div>`;
+}
+
+function previewColor(which,val){
+  if(which==='primary'){CLR_PRIMARY=val;document.documentElement.style.setProperty('--primary',val);}
+  else if(which==='accent'){CLR_ACCENT=val;document.documentElement.style.setProperty('--accent',val);}
+  else if(which==='bg'){CLR_BG=val;document.documentElement.style.setProperty('--bg',val);}
+  else if(which==='surface'){CLR_SURFACE=val;applyTheme();}
+}
+function pickColor(which,val){
+  document.getElementById(`s_${which}`)?.setAttribute('value',val);
+  document.getElementById(`s_${which}_hex`)?.setAttribute('value',val);
+  previewColor(which,val);
+}
+function applyPreset(p,a,bg,s){
+  CLR_PRIMARY=p;CLR_ACCENT=a;CLR_BG=bg;CLR_SURFACE=s;
+  document.getElementById('s_primary')?.setAttribute('value',p);document.getElementById('s_primary_hex')?.setAttribute('value',p);
+  document.getElementById('s_accent').value=a;document.getElementById('s_accent_hex').value=a;
+  document.getElementById('s_bg').value=bg;document.getElementById('s_bg_hex').value=bg;
+  document.getElementById('s_surface').value=s;document.getElementById('s_surface_hex').value=s;
+  applyTheme();showToast('Preset applied!');
+}
+function saveSettings(){
+  COLLEGE_NAME=document.getElementById('s_cname')?.value||COLLEGE_NAME;
+  COLLEGE_TAGLINE=document.getElementById('s_tag')?.value||COLLEGE_TAGLINE;
+  LOGO_URL=document.getElementById('s_logo')?.value||'';
+  CLR_PRIMARY=document.getElementById('s_primary')?.value||CLR_PRIMARY;
+  CLR_ACCENT=document.getElementById('s_accent')?.value||CLR_ACCENT;
+  CLR_BG=document.getElementById('s_bg')?.value||CLR_BG;
+  CLR_SURFACE=document.getElementById('s_surface')?.value||CLR_SURFACE;
+  applyTheme();
+  document.getElementById('sbCollegeName').textContent=COLLEGE_NAME;
+  document.getElementById('sbLogoIcon').textContent=COLLEGE_NAME[0]||'E';
+  showToast('Settings saved!');
+}
+
+// ════════════════════════════════════════════════
+// MODAL
+// ════════════════════════════════════════════════
+function openModal(title,body){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').innerHTML=body;
+  document.getElementById('modalBg').style.display='flex';
+}
+function closeModal(e){
+  if(e&&e.target!==document.getElementById('modalBg'))return;
+  document.getElementById('modalBg').style.display='none';
+}
+</script>
+</body>
+</html>
